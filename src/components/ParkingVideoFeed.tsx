@@ -86,6 +86,8 @@ export function ParkingVideoFeed({
       ? "bg-amber-400 shadow-[0_0_24px_rgba(251,191,36,0.95)]"
       : barrierStatus === "BLACKLISTED"
       ? "bg-rose-500 shadow-[0_0_28px_rgba(244,63,94,0.95)] animate-pulse"
+      : barrierStatus === "FULL"
+      ? "bg-violet-500 shadow-[0_0_24px_rgba(139,92,246,0.95)]"
       : "bg-sky-400/70 shadow-[0_0_12px_rgba(56,189,248,0.6)]";
 
   const detectionPillClass =
@@ -95,6 +97,8 @@ export function ParkingVideoFeed({
       ? "border-amber-400/60 bg-amber-950/85 text-amber-100"
       : barrierStatus === "BLACKLISTED"
       ? "border-rose-500/70 bg-rose-950/90 text-rose-100"
+      : barrierStatus === "FULL"
+      ? "border-violet-400/60 bg-violet-950/90 text-violet-100"
       : "border-slate-600/70 bg-slate-900/85 text-slate-100";
 
   return (
@@ -136,6 +140,7 @@ export function ParkingVideoFeed({
             muted
             loop
             playsInline
+            preload="metadata"
             onError={() =>
               setVideoErrorMap((prev) => ({ ...prev, [activeFeed.id]: true }))
             }

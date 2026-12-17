@@ -28,3 +28,9 @@ git add public/videos/*.mp4
 git commit -m "Add CCTV demo videos"
 git push origin main
 ```
+
+### Video Compression Tip (Keep under 10 MB)
+GitHub has a 100 MB file limit, and smaller videos load much faster on mobile:
+```bash
+ffmpeg -i input.mp4 -vf scale=1280:-2 -c:v libx264 -crf 28 -preset slow -an -movflags +faststart public/videos/gate_entry.mp4
+```

@@ -25,14 +25,19 @@ export type GateAction =
   | "Auto Opened"
   | "Guard Approved"
   | "Manual Hold"
-  | "Blocked";
+  | "Blocked"
+  | "Parking Full"
+  | "Anti-Passback";
 
 export type BarrierStatus =
   | "CLOSED"
   | "OPENING"
   | "OPEN"
   | "HOLD"
-  | "BLACKLISTED";
+  | "BLACKLISTED"
+  | "FULL";
+
+export type HoldDecisionResult = "approve" | "reject" | "full";
 
 export interface GateScanInput {
   plate: string;

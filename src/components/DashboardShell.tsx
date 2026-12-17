@@ -1,12 +1,14 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { track } from "@vercel/analytics";
 import {
   Activity,
   Building2,
   Calendar,
   CheckCircle2,
   ChevronDown,
+  Compass,
   CreditCard,
   FileSpreadsheet,
   Menu,
@@ -22,14 +24,20 @@ import {
   type ParkingSize,
 } from "@/config/parkingPresets";
 import { ALLOWED_VEHICLES, type AllowedVehicle } from "@/config/vehicles";
+import { DemoTour, TOUR_STORAGE_KEY } from "@/components/DemoTour";
 import { GateControllerPanel } from "@/components/GateControllerPanel";
 import { GateLogsTable } from "@/components/GateLogsTable";
 import { MasterSheetTab } from "@/components/MasterSheetTab";
 import { MonthlyBillingTab } from "@/components/MonthlyBillingTab";
 import { ParkingSlotsGrid } from "@/components/ParkingSlotsGrid";
 import { ParkingVideoFeed } from "@/components/ParkingVideoFeed";
+import { QuoteCtaButton } from "@/components/QuoteCtaButton";
 import { WhatsAppAdminTab } from "@/components/WhatsAppAdminTab";
-import { useParkingDemo } from "@/context/ParkingDemoContext";
+import { useLanguage } from "@/context/LanguageContext";
+import {
+  useParkingDemo,
+  type WhatsappGateActionResult,
+} from "@/context/ParkingDemoContext";
 import { exportFullParkingWorkbook } from "@/lib/exportReports";
 import type {
   BarrierStatus,
@@ -59,9 +67,11 @@ export function DashboardShell() {
     rejectVisitorHold,
   } = useParkingDemo();
 
+  const { lang, setLang, t } = useLanguage();
   const [activeTab, setActiveTab] = useState<DashboardTab>("live-gate");
   const [sizeMenuOpen, setSizeMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [tourKey, setTourKey] = useState(0);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -97,17 +107,12 @@ export function DashboardShell() {
     }
   };
 
-  // Sync selectedGate whenever parking preset changes
-  useEffect(() => {
-    if (!preset) return;
-    setSelectedGate((prev) =>
-      preset.gateNames.includes(prev) ? prev : preset.gateNames[0]
-    );
+  const resetBarrierUi = () => {
     clearBarrierTimers();
     setBarrierStatus("CLOSED");
     setCountdownSeconds(0);
     setActiveOutcome(null);
-  }, [preset]);
+  };
 
   useEffect(() => {
     return () => clearBarrierTimers();
@@ -147,6 +152,7 @@ export function DashboardShell() {
     direction: GateDirection;
   }) => {
     const outcome = processGateScan(params);
+    track("gate_scan", { result: outcome.log.accessStatus });
     setActiveOutcome(outcome);
 
     if (outcome.barrierStatus === "OPENING") {
@@ -159,7 +165,25 @@ export function DashboardShell() {
   };
 
   const handleApproveHold = (logId: string) => {
-    approveVisitorHold(logId);
+    const result = approveVisitorHold(logId);
+    if (result === "full") {
+      clearBarrierTimers();
+      setCountdownSeconds(0);
+      setBarrierStatus("FULL");
+      setActiveOutcome((prev) =>
+        prev && prev.log.id === logId
+          ? {
+              ...prev,
+              barrierStatus: "FULL",
+              reason: "Parking FULL — cannot approve entry",
+              log: { ...prev.log, gateAction: "Parking Full" },
+            }
+          : prev
+      );
+      showToast("Parking is FULL — cannot approve visitor entry.");
+      return;
+    }
+
     setActiveOutcome((prev) =>
       prev && prev.log.id === logId
         ? {
@@ -198,6 +222,33 @@ export function DashboardShell() {
     );
   };
 
+  const handleWhatsappGateDecision = (
+    decision: WhatsappGateActionResult | null
+  ) => {
+    if (!decision) return;
+    if (decision.result === "approve") {
+      showToast("Visitor approved via WhatsApp — gate opened.");
+    } else if (decision.result === "reject") {
+      showToast("Visitor entry rejected via WhatsApp.");
+    } else {
+      showToast("Parking is FULL — cannot approve via WhatsApp.");
+    }
+
+    if (activeOutcome?.log.id === decision.logId) {
+      if (decision.result === "approve") {
+        startAutoCloseCountdown();
+      } else if (decision.result === "reject") {
+        clearBarrierTimers();
+        setCountdownSeconds(0);
+        setBarrierStatus("BLACKLISTED");
+      } else {
+        clearBarrierTimers();
+        setCountdownSeconds(0);
+        setBarrierStatus("FULL");
+      }
+    }
+  };
+
   const navItems: Array<{
     id: DashboardTab;
     label: string;
@@ -207,21 +258,21 @@ export function DashboardShell() {
   }> = [
     {
       id: "live-gate",
-      label: "Live Gate & Slots",
+      label: t("liveGate"),
       icon: Activity,
       badgeText: `${occupiedSlotsCount}/${preset.totalSlots}`,
       badgeClass: "bg-sky-500/20 text-sky-300 border-sky-500/30",
     },
     {
       id: "master-sheet",
-      label: "Master Sheet",
+      label: t("masterSheet"),
       icon: FileSpreadsheet,
       badgeText: String(masterSheetCount),
       badgeClass: "bg-slate-700/80 text-slate-200 border-slate-600",
     },
     {
       id: "whatsapp",
-      label: "WhatsApp Alerts",
+      label: t("whatsapp"),
       icon: MessageSquare,
       badgeText: `${unreadWhatsappCount}`,
       badgeClass:
@@ -231,7 +282,7 @@ export function DashboardShell() {
     },
     {
       id: "billing",
-      label: "Monthly Billing",
+      label: t("billing"),
       icon: CreditCard,
       badgeText: `${pendingBillingCount}`,
       badgeClass:
@@ -380,7 +431,9 @@ export function DashboardShell() {
                         key={option.id}
                         type="button"
                         onClick={() => {
+                          track("size_selected", { size: option.id });
                           selectParkingSize(option.id);
+                          resetBarrierUi();
                           setSizeMenuOpen(false);
                         }}
                         className={`w-full text-left rounded-lg px-3 py-2 text-xs transition-colors flex items-center justify-between cursor-pointer ${
@@ -427,12 +480,65 @@ export function DashboardShell() {
             </div>
           </div>
 
-          {/* Header Right Actions: Download Excel + Reset Fresh Demo */}
+          {/* Header Right Actions: Lang Toggle + Tour + Quote + Excel + Reset */}
           <div className="flex flex-wrap items-center gap-2">
+            {/* EN | اردو Toggle */}
+            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-semibold">
+              <button
+                type="button"
+                onClick={() => setLang("en")}
+                className={`rounded-lg px-2.5 py-1 transition-colors cursor-pointer ${
+                  lang === "en"
+                    ? "bg-white text-slate-900 shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => setLang("ur")}
+                className={`rounded-lg px-2.5 py-1 transition-colors cursor-pointer ${
+                  lang === "ur"
+                    ? "bg-white text-slate-900 shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                اردو
+              </button>
+            </div>
+
             <button
               type="button"
               onClick={() => {
-                const filename = exportFullParkingWorkbook({
+                try {
+                  window.localStorage.removeItem(TOUR_STORAGE_KEY);
+                } catch {
+                  // Ignore storage errors
+                }
+                setActiveTab("live-gate");
+                setTourKey((prev) => prev + 1);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 transition-colors cursor-pointer"
+            >
+              <Compass className="h-3.5 w-3.5 text-emerald-600" />
+              <span>{t("startTour")}</span>
+            </button>
+
+            <div className="hidden sm:inline-flex">
+              <QuoteCtaButton
+                sizeLabel={preset.label}
+                slots={preset.displaySlots}
+                gates={preset.gatesCount}
+                sizeId={selectedSize}
+                label={t("getQuote")}
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={async () => {
+                const filename = await exportFullParkingWorkbook({
                   preset,
                   todayDateKey,
                   todayFormattedDate,
@@ -441,28 +547,26 @@ export function DashboardShell() {
                   gateLogs,
                   billingRecords,
                 });
+                track("excel_downloaded");
                 showToast(`Downloaded 3-sheet Excel report: ${filename}`);
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-slate-800 transition-colors cursor-pointer"
             >
-              <FileSpreadsheet className="h-3.5 w-3.5" />
-              <span>Download Excel Report</span>
+              <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-400" />
+              <span>{t("downloadExcel")}</span>
             </button>
 
             <button
               type="button"
               onClick={() => {
-                clearBarrierTimers();
-                setBarrierStatus("CLOSED");
-                setCountdownSeconds(0);
-                setActiveOutcome(null);
+                resetBarrierUi();
                 resetFreshDemo();
                 showToast("Fresh demo data regenerated for today.");
               }}
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 hover:border-slate-300 transition-colors cursor-pointer"
             >
               <RefreshCw className="h-3.5 w-3.5 text-slate-500" />
-              <span>Reset Fresh Demo</span>
+              <span>{t("resetDemo")}</span>
             </button>
           </div>
         </header>
@@ -535,7 +639,9 @@ export function DashboardShell() {
 
           {activeTab === "master-sheet" && <MasterSheetTab />}
 
-          {activeTab === "whatsapp" && <WhatsAppAdminTab />}
+          {activeTab === "whatsapp" && (
+            <WhatsAppAdminTab onGateDecision={handleWhatsappGateDecision} />
+          )}
 
           {activeTab === "billing" && <MonthlyBillingTab onNotify={showToast} />}
         </main>
@@ -550,6 +656,17 @@ export function DashboardShell() {
             {todayFormattedDate}
           </span>
         </footer>
+
+        <QuoteCtaButton
+          sizeLabel={preset.label}
+          slots={preset.displaySlots}
+          gates={preset.gatesCount}
+          sizeId={selectedSize}
+          label={t("getQuote")}
+          variant="floating"
+        />
+
+        <DemoTour key={tourKey} onNavigate={setActiveTab} />
       </div>
     </div>
   );

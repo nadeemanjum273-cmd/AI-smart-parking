@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { track } from "@vercel/analytics";
 import {
   Building2,
   Camera,
@@ -17,12 +18,14 @@ import {
   type ParkingSize,
 } from "@/config/parkingPresets";
 import { ALLOWED_VEHICLES, EXCLUDED_VEHICLES } from "@/config/vehicles";
+import { QuoteCtaButton } from "@/components/QuoteCtaButton";
 import { useParkingDemo } from "@/context/ParkingDemoContext";
 
 export function SizeSelectorModal() {
   const { selectParkingSize, todayFormattedDate } = useParkingDemo();
 
   const handleSelect = (size: ParkingSize) => {
+    track("size_selected", { size });
     selectParkingSize(size);
   };
 
@@ -178,6 +181,15 @@ export function SizeSelectorModal() {
               </div>
             </div>
           </div>
+        </div>
+
+        <div className="mt-6 flex justify-center">
+          <QuoteCtaButton
+            sizeLabel="Smart Parking AI"
+            slots="30–250+ Slots"
+            gates={3}
+            sizeId="welcome"
+          />
         </div>
       </div>
     </div>

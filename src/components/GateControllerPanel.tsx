@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import {
   AlertTriangle,
+  Ban,
   CheckCircle2,
   DoorClosed,
   DoorOpen,
@@ -19,6 +20,7 @@ import {
   isAllowedVehicle,
   type AllowedVehicle,
 } from "@/config/vehicles";
+import { useLanguage } from "@/context/LanguageContext";
 import { useParkingDemo } from "@/context/ParkingDemoContext";
 import type {
   BarrierStatus,
@@ -60,7 +62,8 @@ export function GateControllerPanel({
   onApproveHold,
   onRejectHold,
 }: GateControllerPanelProps) {
-  const { preset, masterSheet, gateLogs } = useParkingDemo();
+  const { preset, masterSheet, gateLogs, vehiclesInside } = useParkingDemo();
+  const { lang, t } = useLanguage();
 
   const [customPlate, setCustomPlate] = useState("LEA-1100");
   const [customDirection, setCustomDirection] = useState<GateDirection>("IN");
@@ -73,6 +76,10 @@ export function GateControllerPanel({
   const isArmOpen = barrierStatus === "OPENING" || barrierStatus === "OPEN";
   const isHold = barrierStatus === "HOLD";
   const isBlacklisted = barrierStatus === "BLACKLISTED";
+  const isFull = barrierStatus === "FULL";
+  const liveLog = activeOutcome
+    ? gateLogs.find((l) => l.id === activeOutcome.log.id)
+    : undefined;
 
   const handleSimulateAuthorized = () => {
     const authorizedList = masterSheet.filter((m) => m.status === "Authorized");
@@ -121,14 +128,15 @@ export function GateControllerPanel({
   };
 
   const handleSimulateExit = () => {
-    const recentIn = gateLogs.find(
-      (l) =>
-        l.direction === "IN" &&
-        (l.gateAction === "Auto Opened" || l.gateAction === "Guard Approved")
+    const insideList = Array.from(vehiclesInside);
+    if (insideList.length === 0) return;
+    const plate = insideList[Math.floor(Math.random() * insideList.length)];
+    const lastIn = gateLogs.find(
+      (l) => l.plate.toUpperCase() === plate && l.direction === "IN"
     );
     onRunScan({
-      plate: recentIn ? recentIn.plate : "LEA-1100",
-      vehicleType: recentIn ? recentIn.vehicleType : "Car",
+      plate,
+      vehicleType: lastIn?.vehicleType ?? "Car",
       gateName: selectedGate,
       direction: "OUT",
     });
@@ -157,6 +165,8 @@ export function GateControllerPanel({
             ? "border-amber-300 bg-amber-50/80"
             : isBlacklisted
             ? "border-rose-400 bg-rose-50/90"
+            : isFull
+            ? "border-violet-400 bg-violet-50/80"
             : "border-slate-200 bg-white"
         }`}
       >
@@ -170,26 +180,34 @@ export function GateControllerPanel({
                 <>
                   <DoorOpen className="h-5 w-5 text-emerald-600" />
                   <span className="text-emerald-800">
-                    ACCESS GRANTED → {barrierStatus}
+                    {t("barrierOpen")} → {barrierStatus}
                   </span>
                 </>
               )}
               {isHold && (
                 <>
                   <AlertTriangle className="h-5 w-5 text-amber-600" />
-                  <span className="text-amber-900">HOLD / MANUAL CHECK</span>
+                  <span className="text-amber-900">{t("barrierHold")}</span>
                 </>
               )}
               {isBlacklisted && (
                 <>
                   <ShieldAlert className="h-5 w-5 text-rose-600 animate-pulse" />
-                  <span className="text-rose-800">BLACKLISTED / BLOCKED</span>
+                  <span className="text-rose-800">
+                    {t("barrierBlacklisted")}
+                  </span>
+                </>
+              )}
+              {isFull && (
+                <>
+                  <Ban className="h-5 w-5 text-violet-700" />
+                  <span className="text-violet-900">{t("barrierFull")}</span>
                 </>
               )}
               {barrierStatus === "CLOSED" && (
                 <>
                   <DoorClosed className="h-5 w-5 text-slate-600" />
-                  <span>CLOSED (Standby)</span>
+                  <span>{t("barrierClosed")}</span>
                 </>
               )}
             </h3>
@@ -253,8 +271,8 @@ export function GateControllerPanel({
           )}
         </div>
 
-        {/* 1-Click Guard Approval Controls when on HOLD */}
-        {isHold && activeOutcome && (
+        {/* 1-Click Guard Approval Controls when on Manual Hold */}
+        {isHold && activeOutcome && liveLog?.gateAction === "Manual Hold" && (
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -292,14 +310,17 @@ export function GateControllerPanel({
         </div>
 
         {/* 4 Quick-Test Buttons */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div
+          dir={lang === "ur" ? "rtl" : "ltr"}
+          className="grid grid-cols-1 sm:grid-cols-2 gap-2"
+        >
           <button
             type="button"
             onClick={handleSimulateAuthorized}
             className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 transition-colors cursor-pointer"
           >
-            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-            <span>Simulate Authorized Entry</span>
+            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+            <span>{t("simAuthorized")}</span>
           </button>
 
           <button
@@ -307,8 +328,8 @@ export function GateControllerPanel({
             onClick={handleSimulateVisitor}
             className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 transition-colors cursor-pointer"
           >
-            <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
-            <span>Simulate Unregistered Visitor</span>
+            <AlertTriangle className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+            <span>{t("simVisitor")}</span>
           </button>
 
           <button
@@ -316,8 +337,8 @@ export function GateControllerPanel({
             onClick={handleSimulateBlacklisted}
             className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800 hover:bg-rose-100 transition-colors cursor-pointer"
           >
-            <ShieldAlert className="h-3.5 w-3.5 text-rose-600" />
-            <span>Simulate Blacklisted Vehicle</span>
+            <ShieldAlert className="h-3.5 w-3.5 text-rose-600 shrink-0" />
+            <span>{t("simBlacklisted")}</span>
           </button>
 
           <button
@@ -325,8 +346,8 @@ export function GateControllerPanel({
             onClick={handleSimulateExit}
             className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-800 hover:bg-sky-100 transition-colors cursor-pointer"
           >
-            <LogOut className="h-3.5 w-3.5 text-sky-600" />
-            <span>Simulate Vehicle Exit (OUT)</span>
+            <LogOut className="h-3.5 w-3.5 text-sky-600 shrink-0" />
+            <span>{t("simExit")}</span>
           </button>
         </div>
 

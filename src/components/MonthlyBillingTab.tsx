@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { track } from "@vercel/analytics";
 import {
   CheckCircle2,
   Download,
@@ -19,6 +20,7 @@ import {
   isAllowedVehicle,
   type AllowedVehicle,
 } from "@/config/vehicles";
+import { useLanguage } from "@/context/LanguageContext";
 import { useParkingDemo } from "@/context/ParkingDemoContext";
 import { formatDueDate, formatLocalTime } from "@/lib/demoStorage";
 import {
@@ -52,6 +54,7 @@ export function MonthlyBillingTab({ onNotify }: MonthlyBillingTabProps) {
     sendBulkOverdueReminders,
   } = useParkingDemo();
 
+  const { t } = useLanguage();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"All" | BillingStatus>(
     "All"
@@ -146,8 +149,8 @@ export function MonthlyBillingTab({ onNotify }: MonthlyBillingTabProps) {
     }
   };
 
-  const handleExportExcel = () => {
-    const filename = exportFullParkingWorkbook({
+  const handleExportExcel = async () => {
+    const filename = await exportFullParkingWorkbook({
       preset,
       todayDateKey,
       todayFormattedDate,
@@ -156,6 +159,7 @@ export function MonthlyBillingTab({ onNotify }: MonthlyBillingTabProps) {
       gateLogs,
       billingRecords,
     });
+    track("excel_downloaded");
     onNotify(`Downloaded 3-sheet Excel report: ${filename}`);
   };
 
@@ -239,7 +243,7 @@ export function MonthlyBillingTab({ onNotify }: MonthlyBillingTabProps) {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
           <p className="text-xs font-medium text-slate-500">
-            Total Monthly Billed
+            {t("totalBilled")}
           </p>
           <p className="mt-1.5 text-2xl font-bold text-slate-900 tabular-nums">
             {formatPKR(metrics.totalBilled)}
@@ -251,7 +255,7 @@ export function MonthlyBillingTab({ onNotify }: MonthlyBillingTabProps) {
 
         <div className="rounded-2xl border border-emerald-200 bg-white p-4 shadow-xs">
           <p className="text-xs font-medium text-slate-500">
-            Collected Revenue (Paid)
+            {t("collectedRevenue")}
           </p>
           <p className="mt-1.5 text-2xl font-bold text-emerald-600 tabular-nums">
             {formatPKR(metrics.collected)}
@@ -263,7 +267,7 @@ export function MonthlyBillingTab({ onNotify }: MonthlyBillingTabProps) {
 
         <div className="rounded-2xl border border-amber-200 bg-white p-4 shadow-xs">
           <p className="text-xs font-medium text-slate-500">
-            Pending & Overdue Balance
+            {t("pendingBalance")}
           </p>
           <p className="mt-1.5 text-2xl font-bold text-amber-600 tabular-nums">
             {formatPKR(metrics.pendingAmount)}
@@ -276,7 +280,7 @@ export function MonthlyBillingTab({ onNotify }: MonthlyBillingTabProps) {
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <p className="text-xs font-medium text-slate-500">
-              Collection Rate
+              {t("collectionRate")}
             </p>
             <span className="text-sm font-bold text-slate-900 tabular-nums">
               {metrics.collectionRate}%
@@ -429,7 +433,7 @@ export function MonthlyBillingTab({ onNotify }: MonthlyBillingTabProps) {
                           className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700 transition-colors cursor-pointer"
                         >
                           <CheckCircle2 className="h-3 w-3" />
-                          <span>Mark Paid</span>
+                          <span>{t("markPaid")}</span>
                         </button>
                         <button
                           type="button"
@@ -437,7 +441,7 @@ export function MonthlyBillingTab({ onNotify }: MonthlyBillingTabProps) {
                           className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100 transition-colors cursor-pointer"
                         >
                           <Send className="h-3 w-3" />
-                          <span>Send WA Reminder</span>
+                          <span>{t("sendReminder")}</span>
                         </button>
                       </>
                     ) : (
@@ -448,7 +452,7 @@ export function MonthlyBillingTab({ onNotify }: MonthlyBillingTabProps) {
                           className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
                         >
                           <Receipt className="h-3 w-3 text-emerald-600" />
-                          <span>View Receipt</span>
+                          <span>{t("viewReceipt")}</span>
                         </button>
                         <button
                           type="button"

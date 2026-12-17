@@ -1,4 +1,3 @@
-import * as XLSX from "xlsx";
 import type { ParkingPreset } from "@/config/parkingPresets";
 import { isAllowedVehicle } from "@/config/vehicles";
 import { formatDueDate, formatLocalTime, getTodayDateKey } from "@/lib/demoStorage";
@@ -14,7 +13,7 @@ interface ExportWorkbookParams {
   billingRecords: BillingRecord[];
 }
 
-export function exportFullParkingWorkbook({
+export async function exportFullParkingWorkbook({
   preset,
   todayDateKey,
   todayFormattedDate,
@@ -22,7 +21,8 @@ export function exportFullParkingWorkbook({
   freeSlotsCount,
   gateLogs,
   billingRecords,
-}: ExportWorkbookParams): string {
+}: ExportWorkbookParams): Promise<string> {
+  const XLSX = await import("xlsx");
   const safeDateKey = todayDateKey || getTodayDateKey();
   const safeLogs = gateLogs.filter((l) => isAllowedVehicle(l.vehicleType));
   const safeBilling = billingRecords.filter((b) =>
@@ -43,8 +43,14 @@ export function exportFullParkingWorkbook({
   // Sheet 1: Summary
   const summaryRows = [
     { Metric: "Report Live Date", Value: todayFormattedDate },
-    { Metric: "Active Parking Size", Value: `${preset.label} (${preset.displaySlots})` },
-    { Metric: "Configured Gates", Value: `${preset.gatesCount} (${preset.gateNames.join(", ")})` },
+    {
+      Metric: "Active Parking Size",
+      Value: `${preset.label} (${preset.displaySlots})`,
+    },
+    {
+      Metric: "Configured Gates",
+      Value: `${preset.gatesCount} (${preset.gateNames.join(", ")})`,
+    },
     { Metric: "Total Slots", Value: preset.totalSlots },
     { Metric: "Occupied Slots", Value: occupiedSlotsCount },
     { Metric: "Free Slots", Value: freeSlotsCount },
@@ -124,8 +130,25 @@ export function exportFullParkingWorkbook({
   return filename;
 }
 
+function escapeCsvCell(value: string | number | undefined): string {
+  let s = String(value ?? "");
+  if (/^[=+\-@]/.test(s)) s = `'${s}`;
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function toCsv(rows: Record<string, string | number | undefined>[]): string {
+  if (rows.length === 0) return "";
+  const headers = Object.keys(rows[0]);
+  return [
+    headers.join(","),
+    ...rows.map((r) => headers.map((h) => escapeCsvCell(r[h])).join(",")),
+  ].join("\r\n");
+}
+
 function downloadCsvFile(csvContent: string, filename: string): void {
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const blob = new Blob(["\uFEFF" + csvContent], {
+    type: "text/csv;charset=utf-8;",
+  });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -158,8 +181,7 @@ export function exportBillingCsv(
     Paid_At: bill.paidAt ?? "",
   }));
 
-  const sheet = XLSX.utils.json_to_sheet(rows);
-  const csv = XLSX.utils.sheet_to_csv(sheet);
+  const csv = toCsv(rows);
   const filename = `SmartParking_Billing_${safeDateKey}.csv`;
   downloadCsvFile(csv, filename);
   return filename;
@@ -183,8 +205,7 @@ export function exportGateLogsCsv(
     Gate_Action: log.gateAction,
   }));
 
-  const sheet = XLSX.utils.json_to_sheet(rows);
-  const csv = XLSX.utils.sheet_to_csv(sheet);
+  const csv = toCsv(rows);
   const filename = `SmartParking_GateLogs_${safeDateKey}.csv`;
   downloadCsvFile(csv, filename);
   return filename;

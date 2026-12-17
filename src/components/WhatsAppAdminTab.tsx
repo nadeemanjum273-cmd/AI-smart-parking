@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   BellPlus,
   Bot,
@@ -14,13 +14,20 @@ import {
   Wallet,
   XCircle,
 } from "lucide-react";
-import { useParkingDemo } from "@/context/ParkingDemoContext";
+import {
+  useParkingDemo,
+  type WhatsappGateActionResult,
+} from "@/context/ParkingDemoContext";
 import { formatLocalTime } from "@/lib/demoStorage";
 import type { WhatsAppMessageRecord } from "@/types/parking";
 
 type InboxFilter = "All" | "Unread" | "Read" | "Gate Alerts" | "Billing Bot";
 
-export function WhatsAppAdminTab() {
+interface WhatsAppAdminTabProps {
+  onGateDecision?: (decision: WhatsappGateActionResult | null) => void;
+}
+
+export function WhatsAppAdminTab({ onGateDecision }: WhatsAppAdminTabProps) {
   const {
     whatsappMessages,
     unreadWhatsappCount,
@@ -41,28 +48,48 @@ export function WhatsAppAdminTab() {
 
   const readCount = whatsappMessages.length - unreadWhatsappCount;
 
+  const sortedMessages = useMemo(
+    () =>
+      [...whatsappMessages].sort(
+        (a, b) =>
+          new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+      ),
+    [whatsappMessages]
+  );
+
   const filteredMessages = useMemo(() => {
     switch (filter) {
       case "Unread":
-        return whatsappMessages.filter((m) => !m.isRead);
+        return sortedMessages.filter((m) => !m.isRead);
       case "Read":
-        return whatsappMessages.filter((m) => m.isRead);
+        return sortedMessages.filter((m) => m.isRead);
       case "Gate Alerts":
-        return whatsappMessages.filter((m) => m.channel === "Gate Alerts");
+        return sortedMessages.filter((m) => m.channel === "Gate Alerts");
       case "Billing Bot":
-        return whatsappMessages.filter((m) => m.channel === "Billing Bot");
+        return sortedMessages.filter((m) => m.channel === "Billing Bot");
       default:
-        return whatsappMessages;
+        return sortedMessages;
     }
-  }, [whatsappMessages, filter]);
+  }, [sortedMessages, filter]);
+
+  const chatStream = useMemo(
+    () => sortedMessages.slice(0, 20).reverse(),
+    [sortedMessages]
+  );
+
+  const chatScrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = chatScrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [chatStream.length]);
 
   const activeMessage = useMemo<WhatsAppMessageRecord | null>(() => {
     if (selectedMessageId) {
-      const found = whatsappMessages.find((m) => m.id === selectedMessageId);
+      const found = sortedMessages.find((m) => m.id === selectedMessageId);
       if (found) return found;
     }
-    return filteredMessages[0] ?? whatsappMessages[0] ?? null;
-  }, [selectedMessageId, filteredMessages, whatsappMessages]);
+    return filteredMessages[0] ?? sortedMessages[0] ?? null;
+  }, [selectedMessageId, filteredMessages, sortedMessages]);
 
   const handleSelectInboxItem = (msg: WhatsAppMessageRecord) => {
     setSelectedMessageId(msg.id);
@@ -316,12 +343,11 @@ export function WhatsAppAdminTab() {
           </div>
 
           {/* Chat Bubbles Stream */}
-          <div className="flex-1 p-4 space-y-3 overflow-y-auto max-h-[390px]">
-            {whatsappMessages
-              .slice()
-              .reverse()
-              .slice(-12)
-              .map((msg) => {
+          <div
+            ref={chatScrollRef}
+            className="flex-1 p-4 space-y-3 overflow-y-auto max-h-[390px]"
+          >
+            {chatStream.map((msg) => {
                 const isOutgoing = msg.direction === "outgoing";
                 const isFocused = activeMessage?.id === msg.id;
                 return (
@@ -361,9 +387,13 @@ export function WhatsAppAdminTab() {
                           >
                             <button
                               type="button"
-                              onClick={() =>
-                                handleWhatsappGateAction(msg.id, "approve")
-                              }
+                              onClick={() => {
+                                const res = handleWhatsappGateAction(
+                                  msg.id,
+                                  "approve"
+                                );
+                                onGateDecision?.(res);
+                              }}
                               className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-700 cursor-pointer"
                             >
                               <UserCheck className="h-3.5 w-3.5" />
@@ -371,9 +401,13 @@ export function WhatsAppAdminTab() {
                             </button>
                             <button
                               type="button"
-                              onClick={() =>
-                                handleWhatsappGateAction(msg.id, "reject")
-                              }
+                              onClick={() => {
+                                const res = handleWhatsappGateAction(
+                                  msg.id,
+                                  "reject"
+                                );
+                                onGateDecision?.(res);
+                              }}
                               className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-rose-700 cursor-pointer"
                             >
                               <XCircle className="h-3.5 w-3.5" />

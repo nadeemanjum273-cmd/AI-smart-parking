@@ -77,9 +77,12 @@ export function isPayloadFresh(payload: StoredParkingDemoPayload): boolean {
 /**
  * Returns a concise countdown label for the 24-hour auto-reset cycle.
  */
-export function getRemainingResetLabel(createdAt: number | null): string {
-  if (!createdAt) return "Resets in 24h 00m";
-  const remainingMs = Math.max(0, RESET_TTL_MS - (Date.now() - createdAt));
+export function getRemainingResetLabel(
+  createdAt: number | null,
+  nowMs?: number
+): string {
+  if (!createdAt || !nowMs) return "Resets in 24h 00m";
+  const remainingMs = Math.max(0, RESET_TTL_MS - (nowMs - createdAt));
   const totalMinutes = Math.floor(remainingMs / 60_000);
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;

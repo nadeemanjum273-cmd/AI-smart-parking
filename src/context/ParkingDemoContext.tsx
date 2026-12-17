@@ -6,7 +6,8 @@ import React, {
   useContext,
   useEffect,
   useMemo,
-  useState,
+  useReducer,
+  useSyncExternalStore,
 } from "react";
 import {
   PARKING_PRESETS,
@@ -28,6 +29,7 @@ import {
   loadDemoFromStorage,
   saveDemoToStorage,
 } from "@/lib/demoStorage";
+import { getVehiclesInside } from "@/lib/occupancy";
 import { generateSeedData } from "@/lib/seedGenerator";
 import type {
   BarrierStatus,
@@ -37,6 +39,7 @@ import type {
   GateLogRecord,
   GateScanInput,
   GateScanOutcome,
+  HoldDecisionResult,
   MasterSheetRecord,
   MasterVehicleCategory,
   ParkingDemoData,
@@ -49,6 +52,72 @@ const EMPTY_DATA: ParkingDemoData = {
   whatsappMessages: [],
   billingRecords: [],
 };
+
+interface ProviderState {
+  isHydrated: boolean;
+  selectedSize: ParkingSize | null;
+  demoData: ParkingDemoData;
+  createdAt: number | null;
+}
+
+type ProviderAction =
+  | {
+      type: "HYDRATE";
+      selectedSize: ParkingSize | null;
+      demoData: ParkingDemoData;
+      createdAt: number | null;
+    }
+  | {
+      type: "SET_SESSION";
+      selectedSize: ParkingSize | null;
+      demoData: ParkingDemoData;
+      createdAt: number | null;
+    }
+  | {
+      type: "UPDATE_DATA";
+      updater: (prev: ParkingDemoData) => ParkingDemoData;
+    };
+
+function providerReducer(
+  state: ProviderState,
+  action: ProviderAction
+): ProviderState {
+  switch (action.type) {
+    case "HYDRATE":
+      return {
+        isHydrated: true,
+        selectedSize: action.selectedSize,
+        demoData: action.demoData,
+        createdAt: action.createdAt,
+      };
+    case "SET_SESSION":
+      return {
+        ...state,
+        selectedSize: action.selectedSize,
+        demoData: action.demoData,
+        createdAt: action.createdAt,
+      };
+    case "UPDATE_DATA":
+      return {
+        ...state,
+        demoData: action.updater(state.demoData),
+      };
+  }
+}
+
+function subscribeToClock(callback: () => void): () => void {
+  const id = window.setInterval(callback, 30_000);
+  document.addEventListener("visibilitychange", callback);
+  return () => {
+    window.clearInterval(id);
+    document.removeEventListener("visibilitychange", callback);
+  };
+}
+
+export interface WhatsappGateActionResult {
+  logId: string;
+  result: HoldDecisionResult;
+}
 
 interface ParkingDemoContextValue {
   isHydrated: boolean;
@@ -65,6 +134,7 @@ interface ParkingDemoContextValue {
   whatsappMessages: WhatsAppMessageRecord[];
   billingRecords: BillingRecord[];
   // Derived metrics (Single Source of Truth for Sidebar & Tabs)
+  vehiclesInside: ReadonlySet<string>;
   occupiedSlotsCount: number;
   freeSlotsCount: number;
   todayEntriesCount: number;
@@ -76,8 +146,8 @@ interface ParkingDemoContextValue {
   resetFreshDemo: () => void;
   clearSelectedSize: () => void;
   processGateScan: (input: GateScanInput) => GateScanOutcome;
-  approveVisitorHold: (logId: string) => void;
-  rejectVisitorHold: (logId: string) => void;
+  approveVisitorHold: (logId: string) => HoldDecisionResult;
+  rejectVisitorHold: (logId: string) => HoldDecisionResult;
   addMasterVehicle: (input: {
     plate: string;
     ownerName: string;
@@ -97,7 +167,7 @@ interface ParkingDemoContextValue {
   handleWhatsappGateAction: (
     messageId: string,
     decision: "approve" | "reject"
-  ) => void;
+  ) => WhatsappGateActionResult | null;
   markBillPaid: (billId: string) => void;
   markBillPending: (billId: string) => void;
   addBillingCustomer: (input: {
@@ -126,69 +196,92 @@ export function ParkingDemoProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const [isHydrated, setIsHydrated] = useState(false);
-  const [selectedSize, setSelectedSize] = useState<ParkingSize | null>(null);
-  const [demoData, setDemoData] = useState<ParkingDemoData>(EMPTY_DATA);
-  const [createdAt, setCreatedAt] = useState<number | null>(null);
-  const [todayDateKey, setTodayDateKey] = useState<string>("");
-  const [todayFormattedDate, setTodayFormattedDate] = useState<string>("");
-  const [nextResetRemainingLabel, setNextResetRemainingLabel] =
-    useState<string>("Resets in 24h 00m");
+  const [state, dispatch] = useReducer(providerReducer, {
+    isHydrated: false,
+    selectedSize: null,
+    demoData: EMPTY_DATA,
+    createdAt: null,
+  });
+
+  const todayDateKey = useSyncExternalStore(
+    subscribeToClock,
+    () => getTodayDateKey(),
+    () => ""
+  );
+  const todayFormattedDate = useSyncExternalStore(
+    subscribeToClock,
+    () => getFormattedDate(),
+    () => ""
+  );
+  const nowMinute = useSyncExternalStore(
+    subscribeToClock,
+    () => Math.floor(Date.now() / 60_000),
+    () => 0
+  );
+
+  const nextResetRemainingLabel = getRemainingResetLabel(
+    state.createdAt,
+    nowMinute * 60_000
+  );
 
   // Initial load from localStorage with strict version + date + 24h TTL validation
   useEffect(() => {
     const stored = loadDemoFromStorage();
     const now = new Date();
-    setTodayDateKey(getTodayDateKey(now));
-    setTodayFormattedDate(getFormattedDate(now));
 
     if (stored && stored.selectedSize) {
       const freshData =
         stored.state ?? generateSeedData(stored.selectedSize, now);
-      setSelectedSize(stored.selectedSize);
-      setDemoData(freshData);
-      setCreatedAt(stored.createdAt);
-      setNextResetRemainingLabel(getRemainingResetLabel(stored.createdAt));
       if (!stored.state) {
         saveDemoToStorage(stored.selectedSize, freshData, stored.createdAt);
       }
+      dispatch({
+        type: "HYDRATE",
+        selectedSize: stored.selectedSize,
+        demoData: freshData,
+        createdAt: stored.createdAt,
+      });
     } else {
-      setSelectedSize(null);
-      setDemoData(EMPTY_DATA);
-      setCreatedAt(null);
-      setNextResetRemainingLabel("Resets in 24h 00m");
+      dispatch({
+        type: "HYDRATE",
+        selectedSize: null,
+        demoData: EMPTY_DATA,
+        createdAt: null,
+      });
     }
-    setIsHydrated(true);
   }, []);
 
   // Periodic + tab-focus freshness check for midnight rollover or 24h TTL expiry
   useEffect(() => {
-    if (!isHydrated) return;
+    if (!state.isHydrated || !state.selectedSize || state.createdAt === null) {
+      return;
+    }
+
+    const activeSize = state.selectedSize;
+    const activeCreatedAt = state.createdAt;
+    const activeData = state.demoData;
 
     const verifyFreshness = () => {
       const now = new Date();
       const currentKey = getTodayDateKey(now);
-      setTodayDateKey(currentKey);
-      setTodayFormattedDate(getFormattedDate(now));
-      setNextResetRemainingLabel(getRemainingResetLabel(createdAt));
-
-      if (!selectedSize || createdAt === null) return;
-
       const fresh = isPayloadFresh({
         version: DEMO_SCHEMA_VERSION,
         dateKey: todayDateKey,
-        createdAt,
-        selectedSize,
-        state: demoData,
+        createdAt: activeCreatedAt,
+        selectedSize: activeSize,
+        state: activeData,
       });
 
       if (!fresh || currentKey !== todayDateKey) {
         clearDemoStorage();
-        const regenerated = generateSeedData(selectedSize, now);
-        const saved = saveDemoToStorage(selectedSize, regenerated);
-        setDemoData(regenerated);
-        setCreatedAt(saved.createdAt);
-        setNextResetRemainingLabel(getRemainingResetLabel(saved.createdAt));
+        const regenerated = generateSeedData(activeSize, now);
+        const saved = saveDemoToStorage(activeSize, regenerated);
+        dispatch({
+          type: "SET_SESSION",
+          selectedSize: activeSize,
+          demoData: regenerated,
+          createdAt: saved.createdAt,
+        });
       }
     };
 
@@ -205,45 +298,20 @@ export function ParkingDemoProvider({
       window.clearInterval(intervalId);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [isHydrated, selectedSize, createdAt, todayDateKey, demoData]);
+  }, [
+    state.isHydrated,
+    state.selectedSize,
+    state.createdAt,
+    state.demoData,
+    todayDateKey,
+  ]);
 
-  const selectParkingSize = useCallback((size: ParkingSize) => {
-    const now = new Date();
-    const freshData = generateSeedData(size, now);
-    const saved = saveDemoToStorage(size, freshData);
-    setSelectedSize(size);
-    setDemoData(freshData);
-    setCreatedAt(saved.createdAt);
-    setNextResetRemainingLabel(getRemainingResetLabel(saved.createdAt));
-    setTodayDateKey(getTodayDateKey(now));
-    setTodayFormattedDate(getFormattedDate(now));
-  }, []);
+  const { isHydrated, selectedSize, demoData, createdAt } = state;
 
-  const resetFreshDemo = useCallback(() => {
-    const now = new Date();
-    clearDemoStorage();
-    setTodayDateKey(getTodayDateKey(now));
-    setTodayFormattedDate(getFormattedDate(now));
-
-    if (selectedSize) {
-      const freshData = generateSeedData(selectedSize, now);
-      const saved = saveDemoToStorage(selectedSize, freshData);
-      setDemoData(freshData);
-      setCreatedAt(saved.createdAt);
-      setNextResetRemainingLabel(getRemainingResetLabel(saved.createdAt));
-    } else {
-      setDemoData(EMPTY_DATA);
-      setCreatedAt(null);
-      setNextResetRemainingLabel("Resets in 24h 00m");
-    }
-  }, [selectedSize]);
-
-  const clearSelectedSize = useCallback(() => {
-    clearDemoStorage();
-    setSelectedSize(null);
-    setDemoData(EMPTY_DATA);
-    setCreatedAt(null);
-  }, []);
+  const preset = useMemo<ParkingPreset | null>(
+    () => (selectedSize ? PARKING_PRESETS[selectedSize] : null),
+    [selectedSize]
+  );
 
   const persistNextData = useCallback(
     (nextData: ParkingDemoData) => {
@@ -252,6 +320,94 @@ export function ParkingDemoProvider({
       }
     },
     [selectedSize, createdAt]
+  );
+
+  const updateData = useCallback(
+    (updater: (prev: ParkingDemoData) => ParkingDemoData) => {
+      dispatch({
+        type: "UPDATE_DATA",
+        updater: (prev) => {
+          const next = updater(prev);
+          persistNextData(next);
+          return next;
+        },
+      });
+    },
+    [persistNextData]
+  );
+
+  const selectParkingSize = useCallback((size: ParkingSize) => {
+    const now = new Date();
+    const freshData = generateSeedData(size, now);
+    const saved = saveDemoToStorage(size, freshData);
+    dispatch({
+      type: "SET_SESSION",
+      selectedSize: size,
+      demoData: freshData,
+      createdAt: saved.createdAt,
+    });
+  }, []);
+
+  const resetFreshDemo = useCallback(() => {
+    const now = new Date();
+    clearDemoStorage();
+
+    if (selectedSize) {
+      const freshData = generateSeedData(selectedSize, now);
+      const saved = saveDemoToStorage(selectedSize, freshData);
+      dispatch({
+        type: "SET_SESSION",
+        selectedSize,
+        demoData: freshData,
+        createdAt: saved.createdAt,
+      });
+    } else {
+      dispatch({
+        type: "SET_SESSION",
+        selectedSize: null,
+        demoData: EMPTY_DATA,
+        createdAt: null,
+      });
+    }
+  }, [selectedSize]);
+
+  const clearSelectedSize = useCallback(() => {
+    clearDemoStorage();
+    dispatch({
+      type: "SET_SESSION",
+      selectedSize: null,
+      demoData: EMPTY_DATA,
+      createdAt: null,
+    });
+  }, []);
+
+  // Derived metrics computed strictly from state arrays
+  const vehiclesInside = useMemo(
+    () => getVehiclesInside(demoData.gateLogs),
+    [demoData.gateLogs]
+  );
+
+  const occupiedSlotsCount = useMemo(() => {
+    if (!preset) return 0;
+    return Math.min(preset.totalSlots, vehiclesInside.size);
+  }, [preset, vehiclesInside]);
+
+  const freeSlotsCount = useMemo(() => {
+    if (!preset) return 0;
+    return Math.max(0, preset.totalSlots - occupiedSlotsCount);
+  }, [preset, occupiedSlotsCount]);
+
+  const todayEntriesCount = demoData.gateLogs.length;
+  const masterSheetCount = demoData.masterSheet.length;
+
+  const unreadWhatsappCount = useMemo(
+    () => demoData.whatsappMessages.filter((m) => !m.isRead).length,
+    [demoData.whatsappMessages]
+  );
+
+  const pendingBillingCount = useMemo(
+    () => demoData.billingRecords.filter((b) => b.status !== "Paid").length,
+    [demoData.billingRecords]
   );
 
   const processGateScan = useCallback(
@@ -267,8 +423,9 @@ export function ParkingDemoProvider({
       const matched = demoData.masterSheet.find(
         (item) => item.plate.toUpperCase() === normalizedPlate
       );
-
+      const inside = getVehiclesInside(demoData.gateLogs);
       const newLogId = `GL-${Date.now()}`;
+
       let accessStatus: GateAccessStatus = "Authorized";
       let gateAction: GateAction = "Auto Opened";
       let barrierStatus: BarrierStatus = "OPENING";
@@ -293,9 +450,50 @@ export function ParkingDemoProvider({
         accessStatus = "Authorized";
         gateAction = "Auto Opened";
         barrierStatus = "OPENING";
-        reason = matched
-          ? `Exit cleared for ${matched.ownerName}`
-          : "Visitor exit cleared — Barrier auto-opened";
+        if (!inside.has(normalizedPlate)) {
+          reason = "Exit without entry record — flagged";
+          newAlert = {
+            id: `WA-${Date.now()}-EXIT`,
+            channel: "Security",
+            senderName: `Security Alert • ${input.gateName}`,
+            direction: "incoming",
+            text: `Exit Flagged: ${input.vehicleType} (${normalizedPlate}) exited at ${input.gateName} without an active IN record.`,
+            timestamp: nowIso,
+            isRead: false,
+          };
+        } else {
+          reason = matched
+            ? `Exit cleared for ${matched.ownerName}`
+            : "Visitor exit cleared — Barrier auto-opened";
+        }
+      } else if (inside.has(normalizedPlate)) {
+        accessStatus = "Hold";
+        gateAction = "Anti-Passback";
+        barrierStatus = "HOLD";
+        reason = "Anti-passback: vehicle already inside";
+        newAlert = {
+          id: `WA-${Date.now()}-APB`,
+          channel: "Security",
+          senderName: `Security Alert • ${input.gateName}`,
+          direction: "incoming",
+          text: `Anti-Passback Alert: ${normalizedPlate} (${input.vehicleType}) scanned IN at ${input.gateName} while already inside.`,
+          timestamp: nowIso,
+          isRead: false,
+        };
+      } else if (preset && inside.size >= preset.totalSlots) {
+        accessStatus = "Hold";
+        gateAction = "Parking Full";
+        barrierStatus = "FULL";
+        reason = "Parking FULL — entry denied";
+        newAlert = {
+          id: `WA-${Date.now()}-FULL`,
+          channel: "Gate Alerts",
+          senderName: `Parking AI Bot • ${input.gateName}`,
+          direction: "incoming",
+          text: `Parking FULL at ${input.gateName}: ${normalizedPlate} turned away (${inside.size}/${preset.totalSlots}).`,
+          timestamp: nowIso,
+          isRead: false,
+        };
       } else if (matched && matched.status === "Authorized") {
         accessStatus = "Authorized";
         gateAction = "Auto Opened";
@@ -330,17 +528,13 @@ export function ParkingDemoProvider({
         gateAction,
       };
 
-      setDemoData((prev) => {
-        const nextData: ParkingDemoData = {
-          ...prev,
-          gateLogs: [newLog, ...prev.gateLogs],
-          whatsappMessages: newAlert
-            ? [newAlert, ...prev.whatsappMessages]
-            : prev.whatsappMessages,
-        };
-        persistNextData(nextData);
-        return nextData;
-      });
+      updateData((prev) => ({
+        ...prev,
+        gateLogs: [newLog, ...prev.gateLogs],
+        whatsappMessages: newAlert
+          ? [newAlert, ...prev.whatsappMessages]
+          : prev.whatsappMessages,
+      }));
 
       return {
         log: newLog,
@@ -349,51 +543,127 @@ export function ParkingDemoProvider({
         reason,
       };
     },
-    [demoData.masterSheet, persistNextData]
+    [demoData.masterSheet, demoData.gateLogs, preset, updateData]
+  );
+
+  const resolveGateHold = useCallback(
+    (
+      logId: string,
+      decision: "approve" | "reject",
+      source: "Gate Panel" | "WhatsApp"
+    ): HoldDecisionResult => {
+      const isFull =
+        decision === "approve" &&
+        !!preset &&
+        getVehiclesInside(demoData.gateLogs).size >= preset.totalSlots;
+      const result: HoldDecisionResult = isFull ? "full" : decision;
+      const nowIso = new Date().toISOString();
+
+      updateData((prev) => {
+        const nextLogs = prev.gateLogs.map((log) => {
+          if (log.id !== logId) return log;
+          if (result === "approve") {
+            return {
+              ...log,
+              accessStatus: "Authorized" as const,
+              gateAction: "Guard Approved" as const,
+            };
+          }
+          if (result === "reject") {
+            return {
+              ...log,
+              accessStatus: "Blacklisted" as const,
+              gateAction: "Blocked" as const,
+            };
+          }
+          return { ...log, gateAction: "Parking Full" as const };
+        });
+
+        const nextMessages = prev.whatsappMessages.map((m) =>
+          m.relatedLogId === logId
+            ? {
+                ...m,
+                isRead: true,
+                actionStatus: (result === "approve"
+                  ? "approved"
+                  : "rejected") as WhatsAppMessageRecord["actionStatus"],
+              }
+            : m
+        );
+
+        const confirmMsg: WhatsAppMessageRecord = {
+          id: `WA-${Date.now()}-CFM`,
+          channel: "Gate Alerts",
+          senderName: "Parking AI Bot",
+          direction: "incoming",
+          text:
+            result === "approve"
+              ? `Approved via ${source}: barrier opened, slots updated.`
+              : result === "reject"
+              ? `Rejected via ${source}: barrier kept locked.`
+              : `Cannot approve via ${source}: parking is FULL.`,
+          timestamp: nowIso,
+          isRead: true,
+        };
+
+        return {
+          ...prev,
+          gateLogs: nextLogs,
+          whatsappMessages: [confirmMsg, ...nextMessages],
+        };
+      });
+
+      return result;
+    },
+    [demoData.gateLogs, preset, updateData]
   );
 
   const approveVisitorHold = useCallback(
-    (logId: string) => {
-      setDemoData((prev) => {
-        const nextData: ParkingDemoData = {
-          ...prev,
-          gateLogs: prev.gateLogs.map((log) =>
-            log.id === logId
-              ? {
-                  ...log,
-                  accessStatus: "Authorized",
-                  gateAction: "Guard Approved",
-                }
-              : log
-          ),
-        };
-        persistNextData(nextData);
-        return nextData;
-      });
-    },
-    [persistNextData]
+    (logId: string): HoldDecisionResult =>
+      resolveGateHold(logId, "approve", "Gate Panel"),
+    [resolveGateHold]
   );
 
   const rejectVisitorHold = useCallback(
-    (logId: string) => {
-      setDemoData((prev) => {
-        const nextData: ParkingDemoData = {
-          ...prev,
-          gateLogs: prev.gateLogs.map((log) =>
-            log.id === logId
-              ? {
-                  ...log,
-                  accessStatus: "Blacklisted",
-                  gateAction: "Blocked",
-                }
-              : log
-          ),
-        };
-        persistNextData(nextData);
-        return nextData;
-      });
+    (logId: string): HoldDecisionResult =>
+      resolveGateHold(logId, "reject", "Gate Panel"),
+    [resolveGateHold]
+  );
+
+  const handleWhatsappGateAction = useCallback(
+    (
+      messageId: string,
+      decision: "approve" | "reject"
+    ): WhatsappGateActionResult | null => {
+      const targetMsg = demoData.whatsappMessages.find(
+        (m) => m.id === messageId
+      );
+      if (targetMsg?.relatedLogId) {
+        const result = resolveGateHold(
+          targetMsg.relatedLogId,
+          decision,
+          "WhatsApp"
+        );
+        return { logId: targetMsg.relatedLogId, result };
+      }
+
+      updateData((prev) => ({
+        ...prev,
+        whatsappMessages: prev.whatsappMessages.map((m) =>
+          m.id === messageId
+            ? {
+                ...m,
+                isRead: true,
+                actionStatus: (decision === "approve"
+                  ? "approved"
+                  : "rejected") as WhatsAppMessageRecord["actionStatus"],
+              }
+            : m
+        ),
+      }));
+      return null;
     },
-    [persistNextData]
+    [demoData.whatsappMessages, resolveGateHold, updateData]
   );
 
   const addMasterVehicle = useCallback(
@@ -420,141 +690,79 @@ export function ParkingDemoProvider({
         status: "Authorized",
       };
 
-      setDemoData((prev) => {
-        const nextData: ParkingDemoData = {
-          ...prev,
-          masterSheet: [newRecord, ...prev.masterSheet],
-        };
-        persistNextData(nextData);
-        return nextData;
-      });
+      updateData((prev) => ({
+        ...prev,
+        masterSheet: [newRecord, ...prev.masterSheet],
+      }));
     },
-    [persistNextData]
+    [updateData]
   );
 
   const toggleMasterVehicleStatus = useCallback(
     (id: string) => {
-      setDemoData((prev) => {
-        const nextData: ParkingDemoData = {
-          ...prev,
-          masterSheet: prev.masterSheet.map((record) =>
-            record.id === id
-              ? {
-                  ...record,
-                  status:
-                    record.status === "Authorized" ? "Blocked" : "Authorized",
-                }
-              : record
-          ),
-        };
-        persistNextData(nextData);
-        return nextData;
-      });
+      updateData((prev) => ({
+        ...prev,
+        masterSheet: prev.masterSheet.map((record) =>
+          record.id === id
+            ? {
+                ...record,
+                status:
+                  record.status === "Authorized" ? "Blocked" : "Authorized",
+              }
+            : record
+        ),
+      }));
     },
-    [persistNextData]
+    [updateData]
   );
 
   const deleteMasterVehicle = useCallback(
     (id: string) => {
-      setDemoData((prev) => {
-        const nextData: ParkingDemoData = {
-          ...prev,
-          masterSheet: prev.masterSheet.filter((record) => record.id !== id),
-        };
-        persistNextData(nextData);
-        return nextData;
-      });
+      updateData((prev) => ({
+        ...prev,
+        masterSheet: prev.masterSheet.filter((record) => record.id !== id),
+      }));
     },
-    [persistNextData]
+    [updateData]
   );
 
   const markMessageRead = useCallback(
     (id: string) => {
-      setDemoData((prev) => {
+      updateData((prev) => {
         const target = prev.whatsappMessages.find((m) => m.id === id);
         if (!target || target.isRead) return prev;
-        const nextData: ParkingDemoData = {
+        return {
           ...prev,
           whatsappMessages: prev.whatsappMessages.map((m) =>
             m.id === id ? { ...m, isRead: true } : m
           ),
         };
-        persistNextData(nextData);
-        return nextData;
       });
     },
-    [persistNextData]
+    [updateData]
   );
 
   const toggleMessageReadStatus = useCallback(
     (id: string) => {
-      setDemoData((prev) => {
-        const nextData: ParkingDemoData = {
-          ...prev,
-          whatsappMessages: prev.whatsappMessages.map((m) =>
-            m.id === id ? { ...m, isRead: !m.isRead } : m
-          ),
-        };
-        persistNextData(nextData);
-        return nextData;
-      });
+      updateData((prev) => ({
+        ...prev,
+        whatsappMessages: prev.whatsappMessages.map((m) =>
+          m.id === id ? { ...m, isRead: !m.isRead } : m
+        ),
+      }));
     },
-    [persistNextData]
+    [updateData]
   );
 
   const markAllMessagesRead = useCallback(() => {
-    setDemoData((prev) => {
-      const nextData: ParkingDemoData = {
-        ...prev,
-        whatsappMessages: prev.whatsappMessages.map((m) => ({
-          ...m,
-          isRead: true,
-        })),
-      };
-      persistNextData(nextData);
-      return nextData;
-    });
-  }, [persistNextData]);
-
-  const preset = useMemo<ParkingPreset | null>(
-    () => (selectedSize ? PARKING_PRESETS[selectedSize] : null),
-    [selectedSize]
-  );
-
-  // Derived metrics computed strictly from state arrays
-  const occupiedSlotsCount = useMemo(() => {
-    if (!preset) return 0;
-    let netInside = 0;
-    for (const log of demoData.gateLogs) {
-      if (
-        log.gateAction !== "Auto Opened" &&
-        log.gateAction !== "Guard Approved"
-      ) {
-        continue;
-      }
-      if (log.direction === "IN") netInside += 1;
-      else if (log.direction === "OUT") netInside -= 1;
-    }
-    return Math.max(0, Math.min(preset.totalSlots, netInside));
-  }, [demoData.gateLogs, preset]);
-
-  const freeSlotsCount = useMemo(() => {
-    if (!preset) return 0;
-    return Math.max(0, preset.totalSlots - occupiedSlotsCount);
-  }, [preset, occupiedSlotsCount]);
-
-  const todayEntriesCount = demoData.gateLogs.length;
-  const masterSheetCount = demoData.masterSheet.length;
-
-  const unreadWhatsappCount = useMemo(
-    () => demoData.whatsappMessages.filter((m) => !m.isRead).length,
-    [demoData.whatsappMessages]
-  );
-
-  const pendingBillingCount = useMemo(
-    () => demoData.billingRecords.filter((b) => b.status !== "Paid").length,
-    [demoData.billingRecords]
-  );
+    updateData((prev) => ({
+      ...prev,
+      whatsappMessages: prev.whatsappMessages.map((m) => ({
+        ...m,
+        isRead: true,
+      })),
+    }));
+  }, [updateData]);
 
   const sendAdminWhatsappReply = useCallback(
     (text: string) => {
@@ -571,31 +779,19 @@ export function ParkingDemoProvider({
         isRead: true,
       };
 
-      setDemoData((prev) => {
-        const nextData: ParkingDemoData = {
-          ...prev,
-          whatsappMessages: [...prev.whatsappMessages, outgoingMsg],
-        };
-        persistNextData(nextData);
-        return nextData;
-      });
+      updateData((prev) => ({
+        ...prev,
+        whatsappMessages: [outgoingMsg, ...prev.whatsappMessages],
+      }));
 
       const lower = trimmed.toLowerCase();
       window.setTimeout(() => {
-        setDemoData((prev) => {
-          let netInside = 0;
-          for (const log of prev.gateLogs) {
-            if (
-              log.gateAction !== "Auto Opened" &&
-              log.gateAction !== "Guard Approved"
-            ) {
-              continue;
-            }
-            if (log.direction === "IN") netInside += 1;
-            else if (log.direction === "OUT") netInside -= 1;
-          }
+        updateData((prev) => {
           const totalCap = preset?.totalSlots ?? 30;
-          const liveOccupied = Math.max(0, Math.min(totalCap, netInside));
+          const liveOccupied = Math.min(
+            totalCap,
+            getVehiclesInside(prev.gateLogs).size
+          );
           const liveFree = Math.max(0, totalCap - liveOccupied);
           const liveEntries = prev.gateLogs.length;
           const livePendingBills = prev.billingRecords.filter(
@@ -624,16 +820,14 @@ export function ParkingDemoProvider({
             isRead: true,
           };
 
-          const nextData: ParkingDemoData = {
+          return {
             ...prev,
-            whatsappMessages: [...prev.whatsappMessages, botReply],
+            whatsappMessages: [botReply, ...prev.whatsappMessages],
           };
-          persistNextData(nextData);
-          return nextData;
         });
       }, 450);
     },
-    [persistNextData, preset, todayFormattedDate]
+    [preset, todayFormattedDate, updateData]
   );
 
   const triggerDemoWhatsappAlert = useCallback(
@@ -644,7 +838,8 @@ export function ParkingDemoProvider({
       if (type === "visitor_hold") {
         const randomNum = 1000 + (Date.now() % 8999);
         const plate = `LHR-${randomNum}`;
-        const vehicleType = ALLOWED_VEHICLES[randomNum % ALLOWED_VEHICLES.length];
+        const vehicleType =
+          ALLOWED_VEHICLES[randomNum % ALLOWED_VEHICLES.length];
         const newLogId = `GL-${Date.now()}-WA`;
         const newLog: GateLogRecord = {
           id: newLogId,
@@ -667,15 +862,11 @@ export function ParkingDemoProvider({
           relatedLogId: newLogId,
           actionStatus: "pending",
         };
-        setDemoData((prev) => {
-          const nextData: ParkingDemoData = {
-            ...prev,
-            gateLogs: [newLog, ...prev.gateLogs],
-            whatsappMessages: [newMsg, ...prev.whatsappMessages],
-          };
-          persistNextData(nextData);
-          return nextData;
-        });
+        updateData((prev) => ({
+          ...prev,
+          gateLogs: [newLog, ...prev.gateLogs],
+          whatsappMessages: [newMsg, ...prev.whatsappMessages],
+        }));
         return;
       }
 
@@ -689,14 +880,10 @@ export function ParkingDemoProvider({
           timestamp: nowIso,
           isRead: false,
         };
-        setDemoData((prev) => {
-          const nextData: ParkingDemoData = {
-            ...prev,
-            whatsappMessages: [newMsg, ...prev.whatsappMessages],
-          };
-          persistNextData(nextData);
-          return nextData;
-        });
+        updateData((prev) => ({
+          ...prev,
+          whatsappMessages: [newMsg, ...prev.whatsappMessages],
+        }));
         return;
       }
 
@@ -709,87 +896,24 @@ export function ParkingDemoProvider({
         timestamp: nowIso,
         isRead: false,
       };
-      setDemoData((prev) => {
-        const nextData: ParkingDemoData = {
-          ...prev,
-          whatsappMessages: [newMsg, ...prev.whatsappMessages],
-        };
-        persistNextData(nextData);
-        return nextData;
-      });
+      updateData((prev) => ({
+        ...prev,
+        whatsappMessages: [newMsg, ...prev.whatsappMessages],
+      }));
     },
     [
       occupiedSlotsCount,
-      persistNextData,
       preset,
       todayEntriesCount,
       todayFormattedDate,
+      updateData,
     ]
-  );
-
-  const handleWhatsappGateAction = useCallback(
-    (messageId: string, decision: "approve" | "reject") => {
-      setDemoData((prev) => {
-        const targetMsg = prev.whatsappMessages.find((m) => m.id === messageId);
-        const linkedLogId = targetMsg?.relatedLogId;
-
-        const nextGateLogs = linkedLogId
-          ? prev.gateLogs.map((log) =>
-              log.id === linkedLogId
-                ? {
-                    ...log,
-                    accessStatus: (decision === "approve"
-                      ? "Authorized"
-                      : "Blacklisted") as GateAccessStatus,
-                    gateAction: (decision === "approve"
-                      ? "Guard Approved"
-                      : "Blocked") as GateAction,
-                  }
-                : log
-            )
-          : prev.gateLogs;
-
-        const confirmMsg: WhatsAppMessageRecord = {
-          id: `WA-${Date.now()}-CFM`,
-          channel: "Gate Alerts",
-          senderName: "Parking AI Bot",
-          direction: "incoming",
-          text:
-            decision === "approve"
-              ? "Confirmed via WhatsApp: Boom barrier opened and occupied slots updated."
-              : "Confirmed via WhatsApp: Entry rejected and barrier kept locked.",
-          timestamp: new Date().toISOString(),
-          isRead: true,
-        };
-
-        const nextMessages = prev.whatsappMessages.map((m) =>
-          m.id === messageId
-            ? {
-                ...m,
-                isRead: true,
-                actionStatus: (decision === "approve"
-                  ? "approved"
-                  : "rejected") as WhatsAppMessageRecord["actionStatus"],
-              }
-            : m
-        );
-
-        const nextData: ParkingDemoData = {
-          ...prev,
-          gateLogs: nextGateLogs,
-          whatsappMessages: [...nextMessages, confirmMsg],
-        };
-        persistNextData(nextData);
-        return nextData;
-      });
-    },
-    [persistNextData]
   );
 
   const markBillPaid = useCallback(
     (billId: string) => {
       const nowIso = new Date().toISOString();
-      setDemoData((prev) => {
+      updateData((prev) => {
         const target = prev.billingRecords.find((b) => b.id === billId);
         if (!target) return prev;
 
@@ -812,35 +936,28 @@ export function ParkingDemoProvider({
           isRead: false,
         };
 
-        const nextData: ParkingDemoData = {
+        return {
           ...prev,
           billingRecords: nextBilling,
           whatsappMessages: [receiptMsg, ...prev.whatsappMessages],
         };
-        persistNextData(nextData);
-        return nextData;
       });
     },
-    [persistNextData, todayFormattedDate]
+    [todayFormattedDate, updateData]
   );
 
   const markBillPending = useCallback(
     (billId: string) => {
-      setDemoData((prev) => {
-        const nextBilling = prev.billingRecords.map((b) =>
+      updateData((prev) => ({
+        ...prev,
+        billingRecords: prev.billingRecords.map((b) =>
           b.id === billId
             ? { ...b, status: "Pending" as const, paidAt: undefined }
             : b
-        );
-        const nextData: ParkingDemoData = {
-          ...prev,
-          billingRecords: nextBilling,
-        };
-        persistNextData(nextData);
-        return nextData;
-      });
+        ),
+      }));
     },
-    [persistNextData]
+    [updateData]
   );
 
   const addBillingCustomer = useCallback(
@@ -878,7 +995,7 @@ export function ParkingDemoProvider({
         status: "Pending",
       };
 
-      setDemoData((prev) => {
+      updateData((prev) => {
         let nextMaster = prev.masterSheet;
         if (input.syncToMasterSheet) {
           const exists = prev.masterSheet.some(
@@ -900,22 +1017,20 @@ export function ParkingDemoProvider({
           }
         }
 
-        const nextData: ParkingDemoData = {
+        return {
           ...prev,
           masterSheet: nextMaster,
           billingRecords: [newBill, ...prev.billingRecords],
         };
-        persistNextData(nextData);
-        return nextData;
       });
     },
-    [persistNextData]
+    [updateData]
   );
 
   const sendBillingWhatsappMessage = useCallback(
     (billId: string, type: "reminder" | "receipt") => {
       const nowIso = new Date().toISOString();
-      setDemoData((prev) => {
+      updateData((prev) => {
         const target = prev.billingRecords.find((b) => b.id === billId);
         if (!target) return prev;
 
@@ -937,20 +1052,16 @@ export function ParkingDemoProvider({
           isRead: false,
         };
 
-        const nextBilling = prev.billingRecords.map((b) =>
-          b.id === billId ? { ...b, lastReminderSentAt: nowIso } : b
-        );
-
-        const nextData: ParkingDemoData = {
+        return {
           ...prev,
-          billingRecords: nextBilling,
+          billingRecords: prev.billingRecords.map((b) =>
+            b.id === billId ? { ...b, lastReminderSentAt: nowIso } : b
+          ),
           whatsappMessages: [newMsg, ...prev.whatsappMessages],
         };
-        persistNextData(nextData);
-        return nextData;
       });
     },
-    [persistNextData, todayFormattedDate]
+    [todayFormattedDate, updateData]
   );
 
   const sendBulkOverdueReminders = useCallback((): number => {
@@ -960,7 +1071,7 @@ export function ParkingDemoProvider({
     ).length;
     if (dueCount === 0) return 0;
 
-    setDemoData((prev) => {
+    updateData((prev) => {
       const dueList = prev.billingRecords.filter((b) => b.status !== "Paid");
       if (dueList.length === 0) return prev;
 
@@ -977,21 +1088,17 @@ export function ParkingDemoProvider({
         isRead: false,
       };
 
-      const nextBilling = prev.billingRecords.map((b) =>
-        b.status !== "Paid" ? { ...b, lastReminderSentAt: nowIso } : b
-      );
-
-      const nextData: ParkingDemoData = {
+      return {
         ...prev,
-        billingRecords: nextBilling,
+        billingRecords: prev.billingRecords.map((b) =>
+          b.status !== "Paid" ? { ...b, lastReminderSentAt: nowIso } : b
+        ),
         whatsappMessages: [summaryMsg, ...prev.whatsappMessages],
       };
-      persistNextData(nextData);
-      return nextData;
     });
 
     return dueCount;
-  }, [demoData.billingRecords, persistNextData, todayFormattedDate]);
+  }, [demoData.billingRecords, todayFormattedDate, updateData]);
 
   const value = useMemo<ParkingDemoContextValue>(
     () => ({
@@ -1007,6 +1114,7 @@ export function ParkingDemoProvider({
       gateLogs: demoData.gateLogs,
       whatsappMessages: demoData.whatsappMessages,
       billingRecords: demoData.billingRecords,
+      vehiclesInside,
       occupiedSlotsCount,
       freeSlotsCount,
       todayEntriesCount,
@@ -1043,6 +1151,7 @@ export function ParkingDemoProvider({
       createdAt,
       nextResetRemainingLabel,
       demoData,
+      vehiclesInside,
       occupiedSlotsCount,
       freeSlotsCount,
       todayEntriesCount,

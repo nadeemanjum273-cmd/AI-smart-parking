@@ -2,12 +2,14 @@
 
 import React, { useMemo, useState } from "react";
 import { Car, LayoutGrid } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
 import { useParkingDemo } from "@/context/ParkingDemoContext";
 
 const SLOTS_PER_ZONE = 50;
 
 export function ParkingSlotsGrid() {
   const { preset, occupiedSlotsCount, freeSlotsCount } = useParkingDemo();
+  const { t } = useLanguage();
   const [selectedZoneIndex, setSelectedZoneIndex] = useState(0);
 
   const zones = useMemo(() => {
@@ -68,19 +70,19 @@ export function ParkingSlotsGrid() {
 
         <div className="flex flex-wrap items-center gap-4 text-xs">
           <div className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-1.5">
-            <span className="text-slate-500">Total: </span>
+            <span className="text-slate-500">{t("totalSlots")}: </span>
             <span className="font-bold text-slate-900">
               {preset.displaySlots}
             </span>
           </div>
           <div className="rounded-lg bg-indigo-50 border border-indigo-200 px-3 py-1.5">
-            <span className="text-indigo-700">Occupied: </span>
+            <span className="text-indigo-700">{t("occupiedSlots")}: </span>
             <span className="font-bold text-indigo-900 tabular-nums">
               {occupiedSlotsCount}
             </span>
           </div>
           <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-1.5">
-            <span className="text-emerald-700">Free: </span>
+            <span className="text-emerald-700">{t("freeSlots")}: </span>
             <span className="font-bold text-emerald-900 tabular-nums">
               {freeSlotsCount}
             </span>
