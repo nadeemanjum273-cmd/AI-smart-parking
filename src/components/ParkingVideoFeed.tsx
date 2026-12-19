@@ -224,7 +224,7 @@ export function ParkingVideoFeed({
           {/* Virtual Entry Barrier Line Graphic */}
           <div className="w-full max-w-md flex flex-col items-center gap-1">
             <div
-              className={`h-1.5 w-full rounded-full transition-all duration-300 ${barrierLineClass}`}
+              className={`barrier-line h-1.5 w-full rounded-full transition-all duration-300 ${barrierLineClass}`}
             />
             <span className="text-[10px] font-mono uppercase tracking-widest text-slate-300/90">
               Virtual Barrier Line • {barrierStatus}
