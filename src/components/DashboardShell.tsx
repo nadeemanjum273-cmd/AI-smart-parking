@@ -663,7 +663,8 @@ export function DashboardShell() {
               <div><p className="text-3xl font-semibold tracking-tight text-emerald-700 tabular-nums">{freeSlotsCount}</p><p className="mt-1 text-xs text-slate-500">Ready for incoming vehicles</p></div>
             </div>
           </section>
-          </>
+            </>
+          )}
 
           {activeTab === "live-gate" && (
             <section className="grid grid-cols-1 xl:grid-cols-[1.8fr_1fr] gap-4" aria-label="Parking analytics">
