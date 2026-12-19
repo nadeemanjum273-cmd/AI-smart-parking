@@ -622,46 +622,48 @@ export function DashboardShell() {
         <main className="app-workspace flex-1 p-4 sm:p-7 max-w-[1760px] w-full mx-auto space-y-5 pb-24">
           {activeTab === "live-gate" && (
             <>
-          <section className="grid grid-cols-1 xl:grid-cols-[1.2fr_.8fr] gap-3 sm:gap-4" aria-label="Parking site information">
-  <div className="rounded-2xl border border-[#e1eae3] bg-white p-5 sm:p-6">
-    <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-      <div><p className="text-xs font-medium text-slate-500">PARKING SITE / OVERVIEW</p><h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950">{preset.label}</h1></div>
-      <div className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">{preset.gatesCount} {preset.gatesCount === 1 ? "Gate" : "Gates"} configured</div>
-    </div>
-    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-      <div className="rounded-xl bg-[#f6f8f6] p-3"><p className="text-[11px] text-slate-500">Site capacity</p><p className="mt-2 text-base font-semibold text-slate-900">{preset.displaySlots} spaces</p></div>
-      <div className="rounded-xl bg-[#f6f8f6] p-3"><p className="text-[11px] text-slate-500">Occupied spaces</p><p className="mt-2 text-base font-semibold text-slate-900">{occupiedSlotsCount}</p></div>
-      <div className="rounded-xl bg-[#f6f8f6] p-3 col-span-2 sm:col-span-1"><p className="text-[11px] text-slate-500">Available spaces</p><p className="mt-2 text-base font-semibold text-emerald-700">{freeSlotsCount}</p></div>
-    </div>
-  </div>
-  <div className="relative min-h-[190px] overflow-hidden rounded-2xl border border-[#e1eae3] bg-gradient-to-br from-[#eaf2ec] via-[#f7f8f6] to-[#e5eee8] p-5 sm:p-6 flex items-end">
-    <div className="relative z-10"><p className="text-xs font-medium text-slate-500">SITE STATUS</p><p className="mt-1 text-xl font-semibold text-slate-950">Parking operations</p><p className="mt-1 text-sm text-slate-600">{todayFormattedDate}</p></div>
-    <div aria-hidden="true" className="absolute right-5 top-5 text-emerald-800/15"><Building2 className="h-32 w-32" strokeWidth={1}/></div>
-  </div>
-</section>
-
-<section aria-label="Parking site summary" className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
-            
-            <div className="summary-card group rounded-2xl border border-[#e1eae3] bg-white p-4 sm:p-5 shadow-[0_2px_10px_rgba(20,45,30,0.025)]">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Occupied bays</span>
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600"><Activity className="h-4 w-4" /></span>
-              </div>
-              <p className="mt-4 text-2xl sm:text-3xl font-semibold tracking-tight text-slate-950 tabular-nums">{occupiedSlotsCount}</p>
-              <p className="mt-1 text-xs text-slate-500">Currently in use</p>
+          <section
+            aria-label="Parking site information"
+            className="flex flex-col gap-4 rounded-2xl border border-[#e1eae3] bg-white p-5 shadow-[0_1px_3px_rgba(16,37,24,0.04)] sm:flex-row sm:items-center sm:justify-between sm:p-6"
+          >
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Parking site / Overview</p>
+              <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-slate-950">{preset.label}</h1>
+              <p className="mt-1 text-sm text-slate-500">Monitor capacity, vehicle activity and access operations.</p>
             </div>
-            <div className="summary-card group rounded-2xl border border-[#d7eee0] bg-white p-4 sm:p-5 shadow-[0_2px_10px_rgba(20,45,30,0.025)]">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Available bays</span>
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><CheckCircle2 className="h-4 w-4" /></span>
-              </div>
-              <p className="mt-4 text-2xl sm:text-3xl font-semibold tracking-tight text-emerald-700 tabular-nums">{freeSlotsCount}</p>
-              <p className="mt-1 text-xs text-slate-500">Ready for incoming vehicles</p>
+            <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
+                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                {preset.gatesCount} {preset.gatesCount === 1 ? "Gate" : "Gates"} configured
+              </span>
+              <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600">{todayFormattedDate}</span>
             </div>
-            
           </section>
-            </>
-          )}
+
+          <section aria-label="Parking site summary" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="summary-card flex min-h-[148px] flex-col justify-between rounded-2xl border border-[#e1eae3] bg-white p-5 shadow-[0_1px_3px_rgba(16,37,24,0.04)]">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-xs font-semibold uppercase tracking-[0.1em] text-slate-500">Total capacity</span>
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-600"><Building2 className="h-4 w-4" /></span>
+              </div>
+              <div><p className="text-3xl font-semibold tracking-tight text-slate-950 tabular-nums">{preset.displaySlots}</p><p className="mt-1 text-xs text-slate-500">Parking spaces in this site</p></div>
+            </div>
+            <div className="summary-card flex min-h-[148px] flex-col justify-between rounded-2xl border border-[#e1eae3] bg-white p-5 shadow-[0_1px_3px_rgba(16,37,24,0.04)]">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-xs font-semibold uppercase tracking-[0.1em] text-slate-500">Occupied bays</span>
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600"><Activity className="h-4 w-4" /></span>
+              </div>
+              <div><p className="text-3xl font-semibold tracking-tight text-slate-950 tabular-nums">{occupiedSlotsCount}</p><p className="mt-1 text-xs text-slate-500">Currently in use</p></div>
+            </div>
+            <div className="summary-card flex min-h-[148px] flex-col justify-between rounded-2xl border border-[#d7eee0] bg-white p-5 shadow-[0_1px_3px_rgba(16,37,24,0.04)] sm:col-span-2 xl:col-span-1">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-xs font-semibold uppercase tracking-[0.1em] text-slate-500">Available bays</span>
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><CheckCircle2 className="h-4 w-4" /></span>
+              </div>
+              <div><p className="text-3xl font-semibold tracking-tight text-emerald-700 tabular-nums">{freeSlotsCount}</p><p className="mt-1 text-xs text-slate-500">Ready for incoming vehicles</p></div>
+            </div>
+          </section>
+          </>
 
           {activeTab === "live-gate" && (
             <section className="grid grid-cols-1 xl:grid-cols-[1.8fr_1fr] gap-4" aria-label="Parking analytics">
