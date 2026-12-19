@@ -708,7 +708,7 @@ export function DashboardShell() {
         {/* Subtle Single-Site One-Time Sale Footer (padded for floating ticker bar) */}
         <footer className="border-t border-[#e2ebe5] bg-white px-4 sm:px-7 pt-4 pb-24 text-center sm:text-left flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
           <span className="font-semibold text-slate-700">
-            Smart Parking AI • One-Time Sale Demo
+            Smart Parking • One-Time Sale Demo
           </span>
           <span>
             Single-Site License • {preset.label} ({preset.displaySlots}) •{" "}
