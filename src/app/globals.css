@@ -1,8 +1,13 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --background: #f3f7f4;
+  --foreground: #14211a;
+  --surface: #ffffff;
+  --surface-border: #e1eae3;
+  --accent: #15945c;
+  --accent-strong: #087847;
 }
 
 @theme inline {
@@ -12,17 +17,83 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  min-height: 100%;
+  background: var(--background);
+  scroll-behavior: smooth;
+  scrollbar-gutter: stable;
 }
 
 body {
+  min-height: 100%;
+  margin: 0;
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-feature-settings: "ss01" on, "cv11" on;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  color: #062515;
+  background: #a7f3c5;
+}
+
+:focus-visible {
+  outline: 2px solid #15945c;
+  outline-offset: 3px;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app-shell {
+  background:
+    radial-gradient(ellipse at 75% 0%, rgba(16, 185, 129, 0.035), transparent 36%),
+    #f3f7f4;
+}
+
+.app-sidebar {
+  box-shadow: 12px 0 40px rgba(12, 30, 20, 0.07);
+}
+
+.app-header {
+  box-shadow: 0 1px 8px rgba(17, 40, 26, 0.025);
+}
+
+.app-workspace {
+  animation: workspace-enter 360ms ease-out both;
+}
+
+.summary-card {
+  min-width: 0;
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.summary-card:hover {
+  transform: translateY(-2px);
+  border-color: #c8ddcf;
+  box-shadow: 0 10px 28px rgba(20, 45, 30, 0.07);
+}
+
+@keyframes workspace-enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes ticker-rtl {
@@ -42,4 +113,34 @@ body {
 
 .ticker-group:hover .animate-ticker-rtl {
   animation-play-state: paused;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #c6d4ca transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: #c6d4ca;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #9caf9f;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

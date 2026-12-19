@@ -307,7 +307,7 @@ export function DashboardShell() {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col lg:flex-row">
+    <div className="app-shell min-h-screen bg-[#f3f7f4] text-slate-900 flex flex-col lg:flex-row">
       {/* Mobile Drawer Backdrop */}
       {mobileMenuOpen && (
         <div
@@ -319,15 +319,15 @@ export function DashboardShell() {
 
       {/* Left Sidebar (Slide-over drawer on mobile, fixed column on lg+) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-72 bg-slate-950 text-slate-100 flex flex-col justify-between shrink-0 border-r border-slate-800 transform transition-transform duration-200 lg:static lg:translate-x-0 ${
+        className={`app-sidebar fixed inset-y-0 left-0 z-40 w-72 bg-[#101b17] text-slate-100 flex flex-col justify-between shrink-0 border-r border-[#263a31] transform transition-transform duration-200 lg:static lg:translate-x-0 ${
           mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
         <div>
           {/* Brand */}
-          <div className="px-5 py-5 border-b border-slate-800/80 flex items-center justify-between gap-3">
+          <div className="px-5 py-6 border-b border-white/[0.07] flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-emerald-700 text-[#07140e] shadow-lg shadow-emerald-950/30">
                 <ShieldCheck className="h-5 w-5" />
               </div>
               <div>
@@ -350,7 +350,7 @@ export function DashboardShell() {
           </div>
 
           {/* 4 Navigation Tabs with Derived Live Badges */}
-          <nav className="p-3 space-y-1.5" aria-label="Dashboard Navigation">
+          <nav className="p-3.5 pt-5 space-y-1.5" aria-label="Dashboard Navigation">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
@@ -364,14 +364,14 @@ export function DashboardShell() {
                   }}
                   className={`w-full flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors cursor-pointer ${
                     isActive
-                      ? "bg-slate-800/90 text-white shadow-sm ring-1 ring-slate-700"
+                      ? "bg-emerald-400/[0.12] text-white shadow-sm ring-1 ring-emerald-400/20"
                       : "text-slate-400 hover:bg-slate-900 hover:text-slate-200"
                   }`}
                 >
                   <span className="flex items-center gap-2.5 truncate">
                     <Icon
                       className={`h-4 w-4 shrink-0 ${
-                        isActive ? "text-emerald-400" : "text-slate-500"
+                        isActive ? "text-emerald-300" : "text-slate-500"
                       }`}
                     />
                     <span className="truncate">{item.label}</span>
@@ -388,7 +388,7 @@ export function DashboardShell() {
         </div>
 
         {/* Sidebar Footer: Allowed Vehicles Policy */}
-        <div className="p-4 m-3 rounded-xl bg-slate-900/80 border border-slate-800 hidden lg:block">
+        <div className="p-4 m-3 rounded-2xl bg-white/[0.04] border border-white/[0.07] hidden lg:block">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
             Allowed Vehicle Policy
           </p>
@@ -408,7 +408,7 @@ export function DashboardShell() {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Header */}
-        <header className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <header className="app-header sticky top-0 z-20 bg-white/90 backdrop-blur-xl border-b border-[#e2ebe5] px-4 sm:px-7 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             {/* Mobile Menu Button */}
             <button
@@ -601,16 +601,58 @@ export function DashboardShell() {
         )}
 
         {/* Tab Workspace */}
-        <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6">
+        <main className="app-workspace flex-1 p-4 sm:p-7 max-w-[1600px] w-full mx-auto space-y-6 pb-24">
+          <section aria-label="Parking site summary" className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+            <div className="summary-card group rounded-2xl border border-[#e1eae3] bg-white p-4 sm:p-5 shadow-[0_2px_10px_rgba(20,45,30,0.025)]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Total capacity</span>
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700"><Building2 className="h-4 w-4" /></span>
+              </div>
+              <p className="mt-4 text-2xl sm:text-3xl font-semibold tracking-tight text-slate-950 tabular-nums">{preset.displaySlots}</p>
+              <p className="mt-1 text-xs text-slate-500">Across the selected site</p>
+            </div>
+            <div className="summary-card group rounded-2xl border border-[#e1eae3] bg-white p-4 sm:p-5 shadow-[0_2px_10px_rgba(20,45,30,0.025)]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Occupied bays</span>
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600"><Activity className="h-4 w-4" /></span>
+              </div>
+              <p className="mt-4 text-2xl sm:text-3xl font-semibold tracking-tight text-slate-950 tabular-nums">{occupiedSlotsCount}</p>
+              <p className="mt-1 text-xs text-slate-500">Currently in use</p>
+            </div>
+            <div className="summary-card group rounded-2xl border border-[#d7eee0] bg-white p-4 sm:p-5 shadow-[0_2px_10px_rgba(20,45,30,0.025)]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Available bays</span>
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><CheckCircle2 className="h-4 w-4" /></span>
+              </div>
+              <p className="mt-4 text-2xl sm:text-3xl font-semibold tracking-tight text-emerald-700 tabular-nums">{freeSlotsCount}</p>
+              <p className="mt-1 text-xs text-slate-500">Ready for incoming vehicles</p>
+            </div>
+            <div className="summary-card group rounded-2xl border border-[#e1eae3] bg-white p-4 sm:p-5 shadow-[0_2px_10px_rgba(20,45,30,0.025)]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Unread alerts</span>
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-700"><MessageSquare className="h-4 w-4" /></span>
+              </div>
+              <p className="mt-4 text-2xl sm:text-3xl font-semibold tracking-tight text-slate-950 tabular-nums">{unreadWhatsappCount}</p>
+              <p className="mt-1 text-xs text-slate-500">Messages waiting for review</p>
+            </div>
+          </section>
+
           {activeTab === "live-gate" && (
             <section className="space-y-6">
-              <div>
-                <h2 className="text-xl font-bold text-slate-900">
-                  Live AI Gate Control & Slot Occupancy
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Active Gates: {preset.gateNames.join(" • ")}
-                </p>
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-700">Operations / Overview</p>
+                  <h2 className="text-2xl sm:text-[1.75rem] font-semibold tracking-tight text-slate-950">
+                    Live gate control
+                  </h2>
+                  <p className="mt-1 text-sm text-slate-500">
+                    Monitor access, manage the barrier, and review site activity.
+                  </p>
+                </div>
+                <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800">
+                  <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-50" /><span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600" /></span>
+                  {preset.gateNames.length} {preset.gateNames.length === 1 ? "gate" : "gates"} configured
+                </div>
               </div>
 
               {/* Video Feed + Boom Barrier & Test Controls */}
@@ -657,7 +699,7 @@ export function DashboardShell() {
         </main>
 
         {/* Subtle Single-Site One-Time Sale Footer (padded for floating ticker bar) */}
-        <footer className="border-t border-slate-200 bg-white px-4 sm:px-6 pt-3 pb-20 text-center sm:text-left flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+        <footer className="border-t border-[#e2ebe5] bg-white px-4 sm:px-7 pt-4 pb-24 text-center sm:text-left flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
           <span className="font-semibold text-slate-700">
             Smart Parking AI • One-Time Sale Demo
           </span>
