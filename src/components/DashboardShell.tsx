@@ -335,13 +335,13 @@ export function DashboardShell() {
         <div
           aria-hidden="true"
           onClick={() => setMobileMenuOpen(false)}
-          className="fixed inset-0 z-30 bg-slate-950/60 backdrop-blur-xs lg:hidden"
+          className="mobile-backdrop fixed inset-0 z-30 bg-slate-950/60 backdrop-blur-xs lg:hidden"
         />
       )}
 
       {/* Left Sidebar (Slide-over drawer on mobile, fixed column on lg+) */}
       <aside
-        className={`app-sidebar fixed inset-y-0 left-0 z-40 ${sidebarCollapsed ? "w-[5.25rem]" : "w-64"} bg-[#eaf2ec] text-slate-800 flex flex-col justify-between shrink-0 border-r border-[#d6e3d9] transform lg:sticky lg:top-0 lg:h-screen lg:self-start lg:translate-x-0 ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0`}
+        className={`app-sidebar fixed inset-y-0 left-0 z-40 ${sidebarCollapsed ? "w-[5.25rem]" : "w-64"} bg-[#eaf2ec] text-slate-800 flex flex-col justify-between shrink-0 border-r border-[#d6e3d9] transform transition-[width,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform lg:sticky lg:top-0 lg:h-screen lg:self-start lg:translate-x-0 ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0`}
       >
         <div>
           {/* Brand */}
@@ -379,7 +379,7 @@ export function DashboardShell() {
                     setMobileMenuOpen(false);
                   }}
                   title={item.label} aria-label={item.label}
-                  className={`w-full flex items-center ${sidebarCollapsed ? "justify-center" : "justify-start"} gap-3 rounded-xl px-3 py-3 text-sm font-medium cursor-pointer ${
+                  className={`w-full flex items-center ${sidebarCollapsed ? "justify-center" : "justify-start"} gap-3 rounded-xl px-3 py-3 text-sm font-medium cursor-pointer transition-[background-color,color,box-shadow,transform] duration-200 ease-out ${
                     isActive
                       ? "bg-white text-emerald-800 shadow-sm ring-1 ring-[#d4e4d8]"
                       : "text-slate-600 hover:bg-white/80 hover:text-slate-950"
@@ -619,7 +619,7 @@ export function DashboardShell() {
         )}
 
         {/* Tab Workspace */}
-        <main className="app-workspace flex-1 p-4 sm:p-7 max-w-[1760px] w-full mx-auto space-y-5 pb-24">
+        <main key={activeTab} className="app-workspace flex-1 p-4 sm:p-7 max-w-[1760px] w-full mx-auto space-y-5 pb-24">
           {activeTab === "live-gate" && (
             <>
           <section
