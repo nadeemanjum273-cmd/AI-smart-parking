@@ -16,7 +16,6 @@ import {
   PanelLeftOpen,
   MessageSquare,
   RefreshCw,
-  ShieldCheck,
   X,
 } from "lucide-react";
 import {
@@ -328,16 +327,12 @@ export function DashboardShell() {
           {/* Brand */}
           <div className={`px-4 py-6 border-b border-white/[0.07] flex items-center gap-3 ${sidebarCollapsed ? "lg:justify-center" : "justify-between"}`}>
             <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-emerald-700 text-[#07140e] shadow-lg shadow-emerald-950/30">
-                <ShieldCheck className="h-5 w-5" />
-              </div>
-              <div className={sidebarCollapsed ? "lg:hidden" : ""}>
-                <h1 className="text-sm font-bold tracking-tight text-white">
-                  Smart Parking
-                </h1>
-                <p className="text-[11px] text-slate-400">
-                  Single-Site • One-Time Sale
-                </p>
+              <div className="flex items-center">
+                <img
+                  src={sidebarCollapsed ? "/brand/smart-parking-mark.png" : "/brand/smart-parking-logo.png"}
+                  alt="Smart Parking"
+                  className={sidebarCollapsed ? "h-10 w-10 object-contain" : "h-11 w-[190px] object-contain object-left"}
+                />
               </div>
             </div>
             <button
