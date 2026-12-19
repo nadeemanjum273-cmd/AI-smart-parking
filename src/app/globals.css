@@ -162,3 +162,109 @@ button {
 
 .app-sidebar{overflow-y:auto;overscroll-behavior:contain}
 @media(min-width:1024px){.app-sidebar{position:sticky!important;top:0;height:100vh;align-self:flex-start}}
+
+
+/* Smooth, restrained interaction motion */
+:root {
+  --motion-fast: 160ms;
+  --motion-base: 240ms;
+  --motion-slow: 340ms;
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.app-workspace {
+  animation: workspace-enter var(--motion-slow) var(--motion-ease) both;
+}
+
+.app-workspace > section {
+  animation: section-enter 420ms var(--motion-ease) both;
+}
+
+.app-workspace > section:nth-of-type(2) { animation-delay: 35ms; }
+.app-workspace > section:nth-of-type(3) { animation-delay: 70ms; }
+.app-workspace > section:nth-of-type(4) { animation-delay: 105ms; }
+
+@keyframes section-enter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.mobile-backdrop {
+  animation: backdrop-enter 220ms ease-out both;
+}
+
+@keyframes backdrop-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.app-header,
+.app-sidebar,
+.app-sidebar button,
+.app-workspace button,
+.app-workspace a,
+.app-workspace input,
+.app-workspace select,
+.app-workspace textarea {
+  transition-timing-function: var(--motion-ease);
+}
+
+.app-sidebar button:hover,
+.app-header button:hover,
+.app-workspace button:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+
+.app-sidebar button:active,
+.app-header button:active,
+.app-workspace button:not(:disabled):active {
+  transform: translateY(0) scale(0.985);
+}
+
+.app-workspace > section > div,
+.app-workspace .summary-card,
+.app-workspace article {
+  transition:
+    border-color var(--motion-base) var(--motion-ease),
+    box-shadow var(--motion-base) var(--motion-ease),
+    background-color var(--motion-base) var(--motion-ease);
+}
+
+.app-workspace input:not([type=checkbox]),
+.app-workspace select,
+.app-workspace textarea {
+  transition:
+    border-color var(--motion-fast) ease,
+    box-shadow var(--motion-fast) ease,
+    background-color var(--motion-fast) ease;
+}
+
+.app-workspace input:not([type=checkbox]):focus,
+.app-workspace select:focus,
+.app-workspace textarea:focus {
+  box-shadow: 0 0 0 3px rgba(21, 148, 92, 0.12);
+}
+
+.app-workspace tbody tr {
+  transition: background-color var(--motion-fast) ease;
+}
+
+.app-workspace [style*="height"] {
+  transition: height 500ms var(--motion-ease);
+}
+
+.app-workspace [style*="conic-gradient"] {
+  transition: background 600ms var(--motion-ease);
+}
+
+.app-sidebar img {
+  transition: width var(--motion-base) var(--motion-ease), height var(--motion-base) var(--motion-ease), opacity var(--motion-fast) ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-workspace,
+  .app-workspace > section,
+  .mobile-backdrop {
+    animation: none !important;
+  }
+}
