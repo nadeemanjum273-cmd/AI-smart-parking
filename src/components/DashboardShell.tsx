@@ -405,7 +405,7 @@ export function DashboardShell() {
         </div>
 
         {/* Sidebar Footer: Allowed Vehicles Policy */}
-        <div className={`p-3 m-2 rounded-2xl bg-white/70 border border-[#d6e3d9] hidden lg:block ${sidebarCollapsed ? "text-center" : ""}`}>
+        <div className={`p-3 m-2 rounded-2xl bg-white/70 border border-[#d6e3d9] hidden lg:block ${sidebarCollapsed ? "hidden" : "text-center"}`}>
           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">
             Allowed Vehicle Policy
           </p>
@@ -428,7 +428,7 @@ export function DashboardShell() {
         <header className="app-header sticky top-0 z-20 bg-white/90 backdrop-blur-xl border-b border-[#e2ebe5] px-4 sm:px-7 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             {/* Mobile Menu Button */}
-            <button type="button" onClick={() => setSidebarCollapsed((value) => !value)} aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} aria-pressed={sidebarCollapsed} title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} className="hidden lg:inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-2 text-slate-700 hover:bg-slate-50 cursor-pointer"><PanelLeftOpen className="h-4 w-4"/></button>
+            <button type="button" onClick={() => setSidebarCollapsed((value) => !value)} aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} aria-pressed={sidebarCollapsed} title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} className="hidden lg:inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-2 text-slate-700 hover:bg-slate-50 cursor-pointer">{sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4"/> : <PanelLeftClose className="h-4 w-4"/>}</button>
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
