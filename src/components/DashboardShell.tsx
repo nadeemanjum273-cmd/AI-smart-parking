@@ -308,6 +308,26 @@ export function DashboardShell() {
     },
   ];
 
+  const weeklyActivity = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date();
+    date.setHours(0, 0, 0, 0);
+    date.setDate(date.getDate() - (6 - index));
+    const nextDate = new Date(date);
+    nextDate.setDate(nextDate.getDate() + 1);
+    const count = gateLogs.filter((log) => {
+      const timestamp = new Date(log.timestamp).getTime();
+      return timestamp >= date.getTime() && timestamp < nextDate.getTime();
+    }).length;
+    return {
+      label: date.toLocaleDateString(undefined, { weekday: "short" }),
+      count,
+    };
+  });
+  const maxWeeklyActivity = Math.max(1, ...weeklyActivity.map((day) => day.count));
+  const occupancyPercent = preset
+    ? Math.round((occupiedSlotsCount / preset.totalSlots) * 100)
+    : 0;
+
   return (
     <div className="app-shell min-h-screen bg-[#f3f7f4] text-slate-900 flex flex-col lg:flex-row">
       {/* Mobile Drawer Backdrop */}
@@ -647,6 +667,41 @@ export function DashboardShell() {
             </div>
             
           </section>
+
+          {activeTab === "live-gate" && (
+            <section className="grid grid-cols-1 xl:grid-cols-[1.8fr_1fr] gap-4" aria-label="Parking analytics">
+              <div className="rounded-2xl border border-[#e1eae3] bg-white p-5 sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div><p className="text-xs font-medium text-slate-500">PERFORMANCE</p><h2 className="mt-1 text-lg font-semibold tracking-tight text-slate-950">Gate activity</h2><p className="mt-1 text-xs text-slate-500">Recorded vehicle scans over the last seven days</p></div>
+                  <span className="rounded-lg bg-[#f6f8f6] px-3 py-1.5 text-xs font-medium text-slate-600">Last 7 days</span>
+                </div>
+                <div className="mt-7 flex h-48 items-end gap-3 sm:gap-5 border-b border-slate-100 pb-2">
+                  {weeklyActivity.map((day) => (
+                    <div key={day.label} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2">
+                      <span className="text-[11px] font-semibold tabular-nums text-slate-600">{day.count}</span>
+                      <div className="flex w-full flex-1 items-end justify-center">
+                        <div className="w-full max-w-10 rounded-t-md bg-[#d7e9df]" style={{ height: day.count === 0 ? "3px" : `${Math.max(8, (day.count / maxWeeklyActivity) * 100)}%` }} />
+                      </div>
+                      <span className="text-[11px] text-slate-500">{day.label}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="rounded-2xl border border-[#e1eae3] bg-white p-5 sm:p-6">
+                <div className="flex items-center justify-between gap-2"><div><p className="text-xs font-medium text-slate-500">CAPACITY</p><h2 className="mt-1 text-lg font-semibold tracking-tight text-slate-950">Parking occupancy</h2></div><span className="text-xs text-slate-500">Current</span></div>
+                <div className="flex flex-col items-center py-5">
+                  <div className="relative grid h-40 w-40 place-items-center rounded-full" style={{ background: `conic-gradient(#168653 ${occupancyPercent}%, #edf1ee 0)` }}>
+                    <div className="grid h-32 w-32 place-content-center rounded-full bg-white text-center"><span className="text-3xl font-semibold tracking-tight text-slate-950 tabular-nums">{occupancyPercent}%</span><span className="mt-1 text-[11px] text-slate-500">occupied</span></div>
+                  </div>
+                </div>
+                <div className="space-y-3 border-t border-slate-100 pt-4 text-xs">
+                  <div className="flex items-center justify-between"><span className="flex items-center gap-2 text-slate-600"><span className="h-2.5 w-2.5 rounded-sm bg-[#168653]"/>Occupied</span><strong className="tabular-nums text-slate-900">{occupiedSlotsCount}</strong></div>
+                  <div className="flex items-center justify-between"><span className="flex items-center gap-2 text-slate-600"><span className="h-2.5 w-2.5 rounded-sm bg-[#edf1ee]"/>Available</span><strong className="tabular-nums text-slate-900">{freeSlotsCount}</strong></div>
+                  <div className="flex items-center justify-between"><span className="text-slate-600">Total capacity</span><strong className="tabular-nums text-slate-900">{preset.displaySlots}</strong></div>
+                </div>
+              </div>
+            </section>
+          )}
 
           {activeTab === "live-gate" && (
             <section className="space-y-6">
