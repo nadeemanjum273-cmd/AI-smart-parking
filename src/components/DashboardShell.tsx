@@ -12,6 +12,8 @@ import {
   CreditCard,
   FileSpreadsheet,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   MessageSquare,
   RefreshCw,
   ShieldCheck,
@@ -71,6 +73,7 @@ export function DashboardShell() {
   const [activeTab, setActiveTab] = useState<DashboardTab>("live-gate");
   const [sizeMenuOpen, setSizeMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [tourKey, setTourKey] = useState(0);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -319,18 +322,16 @@ export function DashboardShell() {
 
       {/* Left Sidebar (Slide-over drawer on mobile, fixed column on lg+) */}
       <aside
-        className={`app-sidebar fixed inset-y-0 left-0 z-40 w-72 bg-[#101b17] text-slate-100 flex flex-col justify-between shrink-0 border-r border-[#263a31] transform transition-transform duration-200 lg:static lg:translate-x-0 ${
-          mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
+        className={`app-sidebar fixed inset-y-0 left-0 z-40 w-72 ${sidebarCollapsed ? "lg:!w-[5.25rem]" : "lg:!w-72"} bg-[#101b17] text-slate-100 flex flex-col justify-between shrink-0 border-r border-[#263a31] transform transition-[width,transform] duration-200 lg:sticky lg:top-0 lg:h-screen lg:self-start lg:translate-x-0 ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full"}`}
       >
         <div>
           {/* Brand */}
-          <div className="px-5 py-6 border-b border-white/[0.07] flex items-center justify-between gap-3">
+          <div className={`px-4 py-6 border-b border-white/[0.07] flex items-center gap-3 ${sidebarCollapsed ? "lg:justify-center" : "justify-between"}`}>
             <div className="flex items-center gap-3">
               <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-emerald-700 text-[#07140e] shadow-lg shadow-emerald-950/30">
                 <ShieldCheck className="h-5 w-5" />
               </div>
-              <div>
+              <div className={sidebarCollapsed ? "lg:hidden" : ""}>
                 <h1 className="text-sm font-bold tracking-tight text-white">
                   Smart Parking AI
                 </h1>
@@ -362,7 +363,8 @@ export function DashboardShell() {
                     setActiveTab(item.id);
                     setMobileMenuOpen(false);
                   }}
-                  className={`w-full flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors cursor-pointer ${
+                  title={sidebarCollapsed ? item.label : undefined}
+                  className={`w-full flex items-center ${sidebarCollapsed ? "lg:justify-center" : "justify-between"} gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors cursor-pointer ${
                     isActive
                       ? "bg-emerald-400/[0.12] text-white shadow-sm ring-1 ring-emerald-400/20"
                       : "text-slate-400 hover:bg-slate-900 hover:text-slate-200"
@@ -374,10 +376,10 @@ export function DashboardShell() {
                         isActive ? "text-emerald-300" : "text-slate-500"
                       }`}
                     />
-                    <span className="truncate">{item.label}</span>
+                    <span className={sidebarCollapsed ? "lg:hidden" : "truncate"}>{item.label}</span>
                   </span>
                   <span
-                    className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-semibold tabular-nums ${item.badgeClass}`}
+                    className={`${sidebarCollapsed ? "lg:hidden" : ""} shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-semibold tabular-nums ${item.badgeClass}`}
                   >
                     {item.badgeText}
                   </span>
@@ -411,6 +413,16 @@ export function DashboardShell() {
         <header className="app-header sticky top-0 z-20 bg-white/90 backdrop-blur-xl border-b border-[#e2ebe5] px-4 sm:px-7 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             {/* Mobile Menu Button */}
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed((value) => !value)}
+              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-pressed={sidebarCollapsed}
+              title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              className="hidden lg:inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-2 text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+            >
+              {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+            </button>
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
