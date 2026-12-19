@@ -35,8 +35,20 @@ export const metadata: Metadata = {
     description: "Try the live Smart Parking demo.",
     type: "website",
   },
+  icons: {
+    icon: "/brand/smart-parking-mark.png",
+    shortcut: "/brand/smart-parking-mark.png",
+    apple: "/brand/smart-parking-mark.png",
+  },
+  openGraph: {
+    title: "Smart Parking",
+    description: "Try the live Smart Parking demo.",
+    type: "website",
+    images: ["/brand/smart-parking-logo.png"],
+  },
   twitter: {
     card: "summary_large_image",
+    images: ["/brand/smart-parking-logo.png"],
   },
 };
 
