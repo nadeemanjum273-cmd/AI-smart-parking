@@ -51,7 +51,7 @@ export function ParkingSlotsGrid() {
   );
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+    <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm space-y-5">
       {/* Top KPIs & Occupancy Progress Bar */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-2.5">
@@ -143,16 +143,13 @@ export function ParkingSlotsGrid() {
       )}
 
       {/* Visual Slot Bays Grid */}
-      <div className="grid grid-cols-5 sm:grid-cols-6 md:grid-cols-10 gap-2">
+      <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-8 xl:grid-cols-10 gap-2.5">
         {visibleSlots.map((slot) => (
           <div
             key={slot.bayCode}
             title={`${slot.bayCode} — ${slot.isOccupied ? "Occupied" : "Free"}`}
-            className={`rounded-xl border px-2 py-2 text-center transition-colors ${
-              slot.isOccupied
-                ? "border-indigo-200 bg-indigo-50 text-indigo-800"
-                : "border-emerald-200 bg-emerald-50/70 text-emerald-800"
-            }`}
+            className="parking-slot border px-2 py-2 text-center"
+            data-state={slot.isOccupied ? "occupied" : "free"}
           >
             <div className="flex items-center justify-center mb-0.5">
               <Car

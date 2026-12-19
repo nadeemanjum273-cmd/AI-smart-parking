@@ -601,7 +601,7 @@ export function DashboardShell() {
         )}
 
         {/* Tab Workspace */}
-        <main className="app-workspace flex-1 p-4 sm:p-7 max-w-[1600px] w-full mx-auto space-y-6 pb-24">
+        <main className="app-workspace flex-1 p-4 sm:p-7 max-w-[1760px] w-full mx-auto space-y-7 pb-24">
           <section aria-label="Parking site summary" className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
             <div className="summary-card group rounded-2xl border border-[#e1eae3] bg-white p-4 sm:p-5 shadow-[0_2px_10px_rgba(20,45,30,0.025)]">
               <div className="flex items-center justify-between gap-2">

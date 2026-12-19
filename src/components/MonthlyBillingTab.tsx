@@ -296,7 +296,7 @@ export function MonthlyBillingTab({ onNotify }: MonthlyBillingTabProps) {
       </div>
 
       {/* Action & Filter Toolbar + Billing Table */}
-      <div className="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden">
+      <div className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
           {/* Search + Filter Pills */}
           <div className="flex flex-wrap items-center gap-3 flex-1 min-w-[240px]">
