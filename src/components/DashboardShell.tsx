@@ -620,6 +620,8 @@ export function DashboardShell() {
 
         {/* Tab Workspace */}
         <main className="app-workspace flex-1 p-4 sm:p-7 max-w-[1760px] w-full mx-auto space-y-5 pb-24">
+          {activeTab === "live-gate" && (
+            <>
           <section className="grid grid-cols-1 xl:grid-cols-[1.2fr_.8fr] gap-3 sm:gap-4" aria-label="Parking site information">
   <div className="rounded-2xl border border-[#e1eae3] bg-white p-5 sm:p-6">
     <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
@@ -658,6 +660,8 @@ export function DashboardShell() {
             </div>
             
           </section>
+            </>
+          )}
 
           {activeTab === "live-gate" && (
             <section className="grid grid-cols-1 xl:grid-cols-[1.8fr_1fr] gap-4" aria-label="Parking analytics">
