@@ -42,6 +42,8 @@ interface GateControllerPanelProps {
   }) => void;
   onApproveHold: (logId: string) => void;
   onRejectHold: (logId: string) => void;
+  onManualOpen: () => void;
+  onManualClose: () => void;
 }
 
 const VISITOR_SAMPLE_PLATES = [
@@ -61,6 +63,8 @@ export function GateControllerPanel({
   onRunScan,
   onApproveHold,
   onRejectHold,
+  onManualOpen,
+  onManualClose,
 }: GateControllerPanelProps) {
   const { preset, masterSheet, gateLogs, vehiclesInside } = useParkingDemo();
   const { lang, t } = useLanguage();
@@ -269,6 +273,28 @@ export function GateControllerPanel({
               — {activeOutcome.reason}
             </p>
           )}
+        </div>
+
+        {/* Simple Manual Open / Close Gate Controls */}
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={onManualOpen}
+            disabled={barrierStatus === "OPEN"}
+            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 transition-colors cursor-pointer disabled:cursor-not-allowed"
+          >
+            <DoorOpen className="h-3.5 w-3.5" />
+            <span>Manual Open Gate</span>
+          </button>
+          <button
+            type="button"
+            onClick={onManualClose}
+            disabled={barrierStatus === "CLOSED"}
+            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50 transition-colors cursor-pointer disabled:cursor-not-allowed"
+          >
+            <DoorClosed className="h-3.5 w-3.5" />
+            <span>Manual Close Gate</span>
+          </button>
         </div>
 
         {/* 1-Click Guard Approval Controls when on Manual Hold */}

@@ -96,10 +96,9 @@ function buildPlate(index: number): string {
   return `${prefix}-${num}`;
 }
 
-function buildPhone(index: number): string {
-  const prefix = ["0300", "0321", "0333", "0345", "0312"][index % 5];
-  const tail = String(1204500 + index * 3191).slice(0, 7);
-  return `${prefix}-${tail}`;
+function buildPhone(_index: number): string {
+  void _index;
+  return "030176xxxxx";
 }
 
 function pickAllowedVehicle(index: number): AllowedVehicle {
@@ -264,7 +263,7 @@ export function generateSeedData(
     actionStatus?: "pending";
   }> = [
     {
-      senderName: `Parking AI Bot • ${preset.gateNames[0]}`,
+      senderName: `Smart Parking AI Bot (+92 300 0000101)`,
       text: `Visitor Hold: Unregistered ${holdLog?.vehicleType ?? "Van / Pickup"} (${holdLog?.plate ?? buildPlate(951)}) waiting at ${preset.gateNames[0]}. Approve or Reject entry?`,
       channel: "Gate Alerts",
       isRead: false,
@@ -272,39 +271,39 @@ export function generateSeedData(
       actionStatus: holdLog ? "pending" : undefined,
     },
     {
-      senderName: `Security Alert System`,
+      senderName: `Smart Parking AI Bot (+92 300 0000101)`,
       text: `URGENT: Blacklisted plate ${blacklistLog?.plate ?? buildPlate(950)} detected at ${preset.gateNames[0]}. Boom barrier locked closed.`,
       channel: "Security",
       isRead: false,
     },
     {
-      senderName: "Billing Automation Bot",
-      text: `Monthly pass due reminder queued for ${OWNER_NAMES[2]} (${buildPlate(2)}) — PKR 4,500.`,
+      senderName: `${OWNER_NAMES[2]} (Customer • ${buildPhone(2)})`,
+      text: `Assalam o Alaikum, I will transfer my monthly fee PKR 4,500 for ${buildPlate(2)} by evening today.`,
       channel: "Billing Bot",
       isRead: false,
     },
     {
-      senderName: "Parking AI Summary Bot",
+      senderName: `${OWNER_NAMES[0]} (Admin • 0300-4521890)`,
       text: `Morning shift calibrated for ${preset.label} (${preset.displaySlots}). ${profile.occupiedTarget} slots currently occupied.`,
       channel: "Daily Summary",
       isRead: true,
     },
     {
-      senderName: "Billing Automation Bot",
-      text: `Payment confirmed: PKR 4,500 received from ${OWNER_NAMES[0]} (${buildPlate(0)}). Receipt logged.`,
+      senderName: `${OWNER_NAMES[1]} (Customer • ${buildPhone(1)})`,
+      text: `Payment slip sent: PKR 4,500 paid for ${buildPlate(1)}. Please confirm receipt.`,
       channel: "Billing Bot",
       isRead: true,
     },
     {
-      senderName: `Parking AI Bot • ${preset.gateNames[0]}`,
+      senderName: `Smart Parking AI Bot (+92 300 0000101)`,
       text: `VIP vehicle ${buildPlate(5)} auto-cleared in 1.2s via ANPR whitelist.`,
       channel: "Gate Alerts",
       isRead: true,
     },
     {
-      senderName: "Parking AI Summary Bot",
-      text: `ANPR Camera health check passed across ${preset.gatesCount} ${preset.gatesCount === 1 ? "gate" : "gates"}.`,
-      channel: "Daily Summary",
+      senderName: `${OWNER_NAMES[3]} (Customer • ${buildPhone(3)})`,
+      text: `Need guest entry approval for my family car arriving at ${preset.gateNames[0]}.`,
+      channel: "Gate Alerts",
       isRead: true,
     },
   ];

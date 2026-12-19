@@ -76,7 +76,7 @@ export function MasterSheetTab() {
     addMasterVehicle({
       plate,
       ownerName,
-      phone: phone.trim() || "0300-0000000",
+      phone: phone.trim() || "030176xxxxx",
       category,
       vehicleType,
     });
@@ -96,10 +96,6 @@ export function MasterSheetTab() {
           <h2 className="text-xl font-bold text-slate-900">
             Master Vehicle Whitelist
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Authorized & blocked vehicles for {preset.label} — syncs instantly
-            with Gate ANPR Scanner
-          </p>
         </div>
 
         <button
@@ -188,7 +184,7 @@ export function MasterSheetTab() {
               type="text"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="Phone (e.g. 0300-1234567)"
+              placeholder="Phone (e.g. 030176xxxxx)"
               className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none"
             />
             <select

@@ -15,7 +15,6 @@ import {
   MessageSquare,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
   X,
 } from "lucide-react";
 import {
@@ -27,6 +26,7 @@ import { ALLOWED_VEHICLES, type AllowedVehicle } from "@/config/vehicles";
 import { DemoTour, TOUR_STORAGE_KEY } from "@/components/DemoTour";
 import { GateControllerPanel } from "@/components/GateControllerPanel";
 import { GateLogsTable } from "@/components/GateLogsTable";
+import { LiveTickerBar } from "@/components/LiveTickerBar";
 import { MasterSheetTab } from "@/components/MasterSheetTab";
 import { MonthlyBillingTab } from "@/components/MonthlyBillingTab";
 import { ParkingSlotsGrid } from "@/components/ParkingSlotsGrid";
@@ -112,6 +112,20 @@ export function DashboardShell() {
     setBarrierStatus("CLOSED");
     setCountdownSeconds(0);
     setActiveOutcome(null);
+  };
+
+  const handleManualOpenGate = () => {
+    clearBarrierTimers();
+    setCountdownSeconds(0);
+    setBarrierStatus("OPEN");
+    showToast(`${activeGate} manually opened.`);
+  };
+
+  const handleManualCloseGate = () => {
+    clearBarrierTimers();
+    setCountdownSeconds(0);
+    setBarrierStatus("CLOSED");
+    showToast(`${activeGate} manually closed.`);
   };
 
   useEffect(() => {
@@ -590,19 +604,13 @@ export function DashboardShell() {
         <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6">
           {activeTab === "live-gate" && (
             <section className="space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-xl font-bold text-slate-900">
-                    Live AI Gate Control & Slot Occupancy
-                  </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Active Gates: {preset.gateNames.join(" • ")}
-                  </p>
-                </div>
-                <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white">
-                  <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
-                  Phase 2 Interactive ANPR Engine
-                </span>
+              <div>
+                <h2 className="text-xl font-bold text-slate-900">
+                  Live AI Gate Control & Slot Occupancy
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Active Gates: {preset.gateNames.join(" • ")}
+                </p>
               </div>
 
               {/* Video Feed + Boom Barrier & Test Controls */}
@@ -625,6 +633,8 @@ export function DashboardShell() {
                     onRunScan={handleRunScan}
                     onApproveHold={handleApproveHold}
                     onRejectHold={handleRejectHold}
+                    onManualOpen={handleManualOpenGate}
+                    onManualClose={handleManualCloseGate}
                   />
                 </div>
               </div>
@@ -646,8 +656,8 @@ export function DashboardShell() {
           {activeTab === "billing" && <MonthlyBillingTab onNotify={showToast} />}
         </main>
 
-        {/* Subtle Single-Site One-Time Sale Footer */}
-        <footer className="border-t border-slate-200 bg-white px-4 sm:px-6 py-3 text-center sm:text-left flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+        {/* Subtle Single-Site One-Time Sale Footer (padded for floating ticker bar) */}
+        <footer className="border-t border-slate-200 bg-white px-4 sm:px-6 pt-3 pb-20 text-center sm:text-left flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
           <span className="font-semibold text-slate-700">
             Smart Parking AI • One-Time Sale Demo
           </span>
@@ -656,6 +666,8 @@ export function DashboardShell() {
             {todayFormattedDate}
           </span>
         </footer>
+
+        <LiveTickerBar onNavigate={setActiveTab} />
 
         <QuoteCtaButton
           sizeLabel={preset.label}

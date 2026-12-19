@@ -160,7 +160,7 @@ interface ParkingDemoContextValue {
   markMessageRead: (id: string) => void;
   toggleMessageReadStatus: (id: string) => void;
   markAllMessagesRead: () => void;
-  sendAdminWhatsappReply: (text: string) => void;
+  sendAdminWhatsappReply: (text: string, threadId?: string) => void;
   triggerDemoWhatsappAlert: (
     type: "visitor_hold" | "payment_slip" | "daily_summary"
   ) => void;
@@ -765,12 +765,14 @@ export function ParkingDemoProvider({
   }, [updateData]);
 
   const sendAdminWhatsappReply = useCallback(
-    (text: string) => {
+    (text: string, threadId?: string) => {
       const trimmed = text.trim();
       if (!trimmed) return;
+      const targetThreadId = threadId ?? "bot";
       const nowIso = new Date().toISOString();
       const outgoingMsg: WhatsAppMessageRecord = {
         id: `WA-${Date.now()}-ADM`,
+        threadId: targetThreadId,
         channel: "Daily Summary",
         senderName: "Site Admin (You)",
         direction: "outgoing",
@@ -803,17 +805,65 @@ export function ParkingDemoProvider({
 
           if (lower.includes("slot") || lower.includes("free")) {
             replyText = `Live Capacity (${preset?.label ?? "Site"} • ${todayFormattedDate}): ${liveOccupied}/${totalCap} slots occupied, ${liveFree} free slots available.`;
-          } else if (lower.includes("bill") || lower.includes("due")) {
+          } else if (
+            lower.includes("bill") ||
+            lower.includes("due") ||
+            lower.includes("monthly")
+          ) {
             replyChannel = "Billing Bot";
-            replyText = `Billing Status (${todayFormattedDate}): ${livePendingBills} pending/overdue invoices out of ${prev.billingRecords.length} monthly subscribers.`;
+            const fmt = (n: number) =>
+              `PKR ${new Intl.NumberFormat("en-PK").format(n)}`;
+            const totalBilled = prev.billingRecords.reduce(
+              (s, b) => s + b.monthlyFeePKR,
+              0
+            );
+            const paidList = prev.billingRecords.filter(
+              (b) => b.status === "Paid"
+            );
+            const pendingList = prev.billingRecords.filter(
+              (b) => b.status === "Pending"
+            );
+            const overdueList = prev.billingRecords.filter(
+              (b) => b.status === "Overdue"
+            );
+            const collectedPKR = paidList.reduce(
+              (s, b) => s + b.monthlyFeePKR,
+              0
+            );
+            const dueList = [...overdueList, ...pendingList];
+            const duePKR = dueList.reduce((s, b) => s + b.monthlyFeePKR, 0);
+            const rate =
+              prev.billingRecords.length > 0
+                ? Math.round(
+                    (paidList.length / prev.billingRecords.length) * 100
+                  )
+                : 0;
+            const topDue = dueList
+              .slice(0, 3)
+              .map(
+                (b) =>
+                  `• ${b.customerName} (${b.plate}): ${fmt(b.monthlyFeePKR)} [${b.status}]`
+              )
+              .join("\n");
+
+            replyText = [
+              `Monthly Billing Breakdown (${todayFormattedDate}):`,
+              `Total Billed: ${fmt(totalBilled)} (${prev.billingRecords.length} subscribers)`,
+              `Collected: ${fmt(collectedPKR)} (${paidList.length} Paid • ${rate}%)`,
+              `Pending/Overdue: ${fmt(duePKR)} (${pendingList.length} Pending, ${overdueList.length} Overdue)`,
+              topDue ? `Top Due Accounts:\n${topDue}` : "All accounts are Paid!",
+            ].join("\n");
+          } else if (targetThreadId !== "bot") {
+            replyText = `Message logged & forwarded to ${targetThreadId}.`;
           } else {
             replyText = `Today's Summary (${todayFormattedDate} • ${preset?.label ?? "Site"}): ${liveOccupied}/${totalCap} occupied (${liveFree} free), ${liveEntries} gate events today, ${livePendingBills} pending bills.`;
           }
 
           const botReply: WhatsAppMessageRecord = {
             id: `WA-${Date.now()}-BOT`,
+            threadId: targetThreadId,
             channel: replyChannel,
-            senderName: "Smart Parking AI Bot",
+            senderName: "Smart Parking AI Bot (+92 300 0000101)",
             direction: "incoming",
             text: replyText,
             timestamp: new Date().toISOString(),
@@ -987,7 +1037,7 @@ export function ParkingDemoProvider({
         customerName: input.customerName.trim(),
         plate: normalizedPlate,
         vehicleType: input.vehicleType,
-        phone: input.phone.trim() || "0300-0000000",
+        phone: input.phone.trim() || "030176xxxxx",
         planLabel: input.planLabel.trim() || "Monthly Parking Pass",
         billingMonth,
         monthlyFeePKR: Math.max(500, Number(input.monthlyFeePKR) || 4500),

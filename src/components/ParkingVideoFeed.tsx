@@ -47,9 +47,6 @@ export function ParkingVideoFeed({
   activeOutcome,
 }: ParkingVideoFeedProps) {
   const { preset, todayFormattedDate } = useParkingDemo();
-  const [selectedFeedId, setSelectedFeedId] = useState<string>(
-    VIDEO_FEEDS[0].id
-  );
   const [videoErrorMap, setVideoErrorMap] = useState<Record<string, boolean>>(
     {}
   );
@@ -74,8 +71,7 @@ export function ParkingVideoFeed({
 
   if (!preset) return null;
 
-  const activeFeed =
-    VIDEO_FEEDS.find((f) => f.id === selectedFeedId) ?? VIDEO_FEEDS[0];
+  const activeFeed = VIDEO_FEEDS[0];
   const hasVideoError = Boolean(videoErrorMap[activeFeed.id]);
 
   // Barrier line glow styling based on live barrier state
@@ -103,31 +99,15 @@ export function ParkingVideoFeed({
 
   return (
     <div className="rounded-2xl border border-slate-200 bg-slate-950 text-white shadow-sm overflow-hidden">
-      {/* Camera Feed Switcher Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-slate-900/95 border-b border-slate-800">
+      {/* Camera Feed Header Bar */}
+      <div className="flex items-center justify-between gap-2 px-4 py-3 bg-slate-900/95 border-b border-slate-800">
         <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
           <Video className="h-4 w-4 text-emerald-400" />
           <span>CCTV Camera Feed</span>
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          {VIDEO_FEEDS.map((feed) => {
-            const isActive = feed.id === activeFeed.id;
-            return (
-              <button
-                key={feed.id}
-                type="button"
-                onClick={() => setSelectedFeedId(feed.id)}
-                className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
-                  isActive
-                    ? "bg-emerald-500 text-slate-950 font-semibold"
-                    : "bg-slate-800 text-slate-300 hover:bg-slate-700"
-                }`}
-              >
-                {feed.label}
-              </button>
-            );
-          })}
-        </div>
+        <span className="text-[11px] font-medium text-slate-400">
+          {selectedGate}
+        </span>
       </div>
 
       {/* 16:9 CCTV Viewport with Live AI HUD */}

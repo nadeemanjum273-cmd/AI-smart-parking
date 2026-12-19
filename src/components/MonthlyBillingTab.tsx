@@ -209,10 +209,6 @@ export function MonthlyBillingTab({ onNotify }: MonthlyBillingTabProps) {
           <h2 className="text-xl font-bold text-slate-900">
             Monthly Customer Billing & Revenue
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            {preset.label} • {billingRecords[0]?.billingMonth ?? todayFormattedDate}{" "}
-            • Currency: PKR
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -249,7 +245,8 @@ export function MonthlyBillingTab({ onNotify }: MonthlyBillingTabProps) {
             {formatPKR(metrics.totalBilled)}
           </p>
           <p className="mt-1 text-[11px] text-slate-500">
-            {billingRecords.length} total subscribers
+            {billingRecords.length} total ({metrics.paidCount} Paid •{" "}
+            {metrics.pendingCount} Pending • {metrics.overdueCount} Overdue)
           </p>
         </div>
 
@@ -559,7 +556,7 @@ export function MonthlyBillingTab({ onNotify }: MonthlyBillingTabProps) {
                     type="text"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    placeholder="0300-4521890"
+                    placeholder="030176xxxxx"
                     className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none"
                   />
                 </div>

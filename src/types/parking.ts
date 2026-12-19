@@ -75,6 +75,7 @@ export type WhatsAppActionStatus = "pending" | "approved" | "rejected";
 
 export interface WhatsAppMessageRecord {
   id: string;
+  threadId?: string;
   channel: WhatsAppChannel;
   senderName: string;
   direction: WhatsAppDirection;

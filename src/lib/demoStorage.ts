@@ -1,7 +1,7 @@
 import type { ParkingSize } from "@/config/parkingPresets";
 import type { ParkingDemoData, StoredParkingDemoPayload } from "@/types/parking";
 
-export const DEMO_SCHEMA_VERSION = "v1.0.0";
+export const DEMO_SCHEMA_VERSION = "v1.1.0";
 export const RESET_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 export const STORAGE_KEY = "smart_parking_ai_demo_v1";
 
