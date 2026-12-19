@@ -321,17 +321,17 @@ export function DashboardShell() {
 
       {/* Left Sidebar (Slide-over drawer on mobile, fixed column on lg+) */}
       <aside
-        className={`app-sidebar fixed inset-y-0 left-0 z-40 w-72 ${sidebarCollapsed ? "lg:!w-[5.25rem]" : "lg:!w-72"} bg-[#101b17] text-slate-100 flex flex-col justify-between shrink-0 border-r border-[#263a31] transform transition-[width,transform] duration-200 lg:sticky lg:top-0 lg:h-screen lg:self-start lg:translate-x-0 ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full"}`}
+        className={`app-sidebar fixed inset-y-0 left-0 z-40 w-72 lg:!w-[5.25rem] bg-[#101b17] text-slate-100 flex flex-col justify-between shrink-0 border-r border-[#263a31] transform lg:sticky lg:top-0 lg:h-screen lg:self-start lg:translate-x-0 ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full"}`}
       >
         <div>
           {/* Brand */}
-          <div className={`px-4 py-6 border-b border-white/[0.07] flex items-center gap-3 ${sidebarCollapsed ? "lg:justify-center" : "justify-between"}`}>
+          <div className="px-3 py-5 border-b border-white/[0.07] flex items-center justify-center">
             <div className="flex items-center gap-3">
               <div className="flex items-center">
                 <img
-                  src={sidebarCollapsed ? "/brand/smart-parking-mark.png" : "/brand/smart-parking-logo.png"}
+                  src="/brand/smart-parking-mark.png"
                   alt="Smart Parking"
-                  className={sidebarCollapsed ? "h-10 w-10 object-contain" : "h-11 w-[190px] object-contain object-left"}
+                  className="h-10 w-10 object-contain"
                 />
               </div>
             </div>
@@ -346,7 +346,7 @@ export function DashboardShell() {
           </div>
 
           {/* 4 Navigation Tabs with Derived Live Badges */}
-          <nav className="p-3.5 pt-5 space-y-1.5" aria-label="Dashboard Navigation">
+          <nav className="p-2 pt-5 space-y-2" aria-label="Dashboard Navigation">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
@@ -358,8 +358,8 @@ export function DashboardShell() {
                     setActiveTab(item.id);
                     setMobileMenuOpen(false);
                   }}
-                  title={sidebarCollapsed ? item.label : undefined}
-                  className={`w-full flex items-center ${sidebarCollapsed ? "lg:justify-center" : "justify-between"} gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors cursor-pointer ${
+                  title={item.label} aria-label={item.label}
+                  className={`w-full flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-medium cursor-pointer ${
                     isActive
                       ? "bg-emerald-400/[0.12] text-white shadow-sm ring-1 ring-emerald-400/20"
                       : "text-slate-400 hover:bg-slate-900 hover:text-slate-200"
@@ -371,7 +371,7 @@ export function DashboardShell() {
                         isActive ? "text-emerald-300" : "text-slate-500"
                       }`}
                     />
-                    <span className={sidebarCollapsed ? "lg:hidden" : "truncate"}>{item.label}</span>
+                    <span className="sr-only">{item.label}</span>
                   </span>
                   <span
                     className={`${sidebarCollapsed ? "lg:hidden" : ""} shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-semibold tabular-nums ${item.badgeClass}`}
@@ -608,16 +608,27 @@ export function DashboardShell() {
         )}
 
         {/* Tab Workspace */}
-        <main className="app-workspace flex-1 p-4 sm:p-7 max-w-[1760px] w-full mx-auto space-y-7 pb-24">
-          <section aria-label="Parking site summary" className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-            <div className="summary-card group rounded-2xl border border-[#e1eae3] bg-white p-4 sm:p-5 shadow-[0_2px_10px_rgba(20,45,30,0.025)]">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Total capacity</span>
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700"><Building2 className="h-4 w-4" /></span>
-              </div>
-              <p className="mt-4 text-2xl sm:text-3xl font-semibold tracking-tight text-slate-950 tabular-nums">{preset.displaySlots}</p>
-              <p className="mt-1 text-xs text-slate-500">Across the selected site</p>
-            </div>
+        <main className="app-workspace flex-1 p-4 sm:p-7 max-w-[1760px] w-full mx-auto space-y-5 pb-24">
+          <section className="grid grid-cols-1 xl:grid-cols-[1.2fr_.8fr] gap-3 sm:gap-4" aria-label="Parking site information">
+  <div className="rounded-2xl border border-[#e1eae3] bg-white p-5 sm:p-6">
+    <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+      <div><p className="text-xs font-medium text-slate-500">PARKING SITE / OVERVIEW</p><h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950">{preset.label}</h1></div>
+      <div className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">{preset.gatesCount} {preset.gatesCount === 1 ? "Gate" : "Gates"} configured</div>
+    </div>
+    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+      <div className="rounded-xl bg-[#f6f8f6] p-3"><p className="text-[11px] text-slate-500">Site capacity</p><p className="mt-2 text-base font-semibold text-slate-900">{preset.displaySlots} spaces</p></div>
+      <div className="rounded-xl bg-[#f6f8f6] p-3"><p className="text-[11px] text-slate-500">Occupied spaces</p><p className="mt-2 text-base font-semibold text-slate-900">{occupiedSlotsCount}</p></div>
+      <div className="rounded-xl bg-[#f6f8f6] p-3 col-span-2 sm:col-span-1"><p className="text-[11px] text-slate-500">Available spaces</p><p className="mt-2 text-base font-semibold text-emerald-700">{freeSlotsCount}</p></div>
+    </div>
+  </div>
+  <div className="relative min-h-[190px] overflow-hidden rounded-2xl border border-[#e1eae3] bg-gradient-to-br from-[#eaf2ec] via-[#f7f8f6] to-[#e5eee8] p-5 sm:p-6 flex items-end">
+    <div className="relative z-10"><p className="text-xs font-medium text-slate-500">SITE STATUS</p><p className="mt-1 text-xl font-semibold text-slate-950">Parking operations</p><p className="mt-1 text-sm text-slate-600">{todayFormattedDate}</p></div>
+    <div aria-hidden="true" className="absolute right-5 top-5 text-emerald-800/15"><Building2 className="h-32 w-32" strokeWidth={1}/></div>
+  </div>
+</section>
+
+<section aria-label="Parking site summary" className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
+            
             <div className="summary-card group rounded-2xl border border-[#e1eae3] bg-white p-4 sm:p-5 shadow-[0_2px_10px_rgba(20,45,30,0.025)]">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Occupied bays</span>
@@ -634,14 +645,7 @@ export function DashboardShell() {
               <p className="mt-4 text-2xl sm:text-3xl font-semibold tracking-tight text-emerald-700 tabular-nums">{freeSlotsCount}</p>
               <p className="mt-1 text-xs text-slate-500">Ready for incoming vehicles</p>
             </div>
-            <div className="summary-card group rounded-2xl border border-[#e1eae3] bg-white p-4 sm:p-5 shadow-[0_2px_10px_rgba(20,45,30,0.025)]">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">Unread alerts</span>
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-700"><MessageSquare className="h-4 w-4" /></span>
-              </div>
-              <p className="mt-4 text-2xl sm:text-3xl font-semibold tracking-tight text-slate-950 tabular-nums">{unreadWhatsappCount}</p>
-              <p className="mt-1 text-xs text-slate-500">Messages waiting for review</p>
-            </div>
+            
           </section>
 
           {activeTab === "live-gate" && (
