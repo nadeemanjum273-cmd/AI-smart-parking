@@ -93,9 +93,7 @@ export function WhatsAppAdminTab({ onGateDecision }: WhatsAppAdminTabProps) {
   } = useParkingDemo();
 
   const [filter, setFilter] = useState<InboxFilter>("All");
-  const [selectedMessageId, setSelectedMessageId] = useState<string | null>(
-    () => whatsappMessages[0]?.id ?? null
-  );
+  const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null);
   const [replyInput, setReplyInput] = useState("");
 
   const readCount = whatsappMessages.length - unreadWhatsappCount;
@@ -109,38 +107,77 @@ export function WhatsAppAdminTab({ onGateDecision }: WhatsAppAdminTabProps) {
     [whatsappMessages]
   );
 
-  const filteredMessages = useMemo(() => {
+  // Deduplicate into 1 unique WhatsApp chat row per contact (threadId)
+  const contactThreads = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        threadId: string;
+        latestMessage: WhatsAppMessageRecord;
+        displayMessage: WhatsAppMessageRecord;
+        unreadCount: number;
+        channels: Set<string>;
+        messages: WhatsAppMessageRecord[];
+      }
+    >();
+
+    for (const msg of sortedMessages) {
+      const tid = getThreadId(msg);
+      const existing = map.get(tid);
+      if (!existing) {
+        map.set(tid, {
+          threadId: tid,
+          latestMessage: msg,
+          displayMessage: msg,
+          unreadCount: msg.isRead ? 0 : 1,
+          channels: new Set([msg.channel]),
+          messages: [msg],
+        });
+      } else {
+        existing.messages.push(msg);
+        existing.channels.add(msg.channel);
+        if (!msg.isRead) existing.unreadCount += 1;
+        if (
+          existing.displayMessage.direction === "outgoing" &&
+          msg.direction === "incoming"
+        ) {
+          existing.displayMessage = msg;
+        }
+      }
+    }
+
+    return Array.from(map.values());
+  }, [sortedMessages]);
+
+  const filteredThreads = useMemo(() => {
     switch (filter) {
       case "Unread":
-        return sortedMessages.filter((m) => !m.isRead);
+        return contactThreads.filter((t) => t.unreadCount > 0);
       case "Read":
-        return sortedMessages.filter((m) => m.isRead);
+        return contactThreads.filter((t) => t.unreadCount === 0);
       case "Gate Alerts":
-        return sortedMessages.filter((m) => m.channel === "Gate Alerts");
+        return contactThreads.filter((t) => t.channels.has("Gate Alerts"));
       case "Billing Bot":
-        return sortedMessages.filter((m) => m.channel === "Billing Bot");
+        return contactThreads.filter((t) => t.channels.has("Billing Bot"));
       default:
-        return sortedMessages;
+        return contactThreads;
     }
-  }, [sortedMessages, filter]);
+  }, [contactThreads, filter]);
 
-  const activeMessage = useMemo<WhatsAppMessageRecord | null>(() => {
-    if (selectedMessageId) {
-      const found = sortedMessages.find((m) => m.id === selectedMessageId);
+  const activeThread = useMemo(() => {
+    if (selectedThreadId) {
+      const found = contactThreads.find((t) => t.threadId === selectedThreadId);
       if (found) return found;
     }
-    return filteredMessages[0] ?? sortedMessages[0] ?? null;
-  }, [selectedMessageId, filteredMessages, sortedMessages]);
+    return filteredThreads[0] ?? contactThreads[0] ?? null;
+  }, [selectedThreadId, filteredThreads, contactThreads]);
 
-  const activeThreadId = activeMessage ? getThreadId(activeMessage) : "bot";
+  const activeThreadId = activeThread?.threadId ?? "bot";
+  const activeMessage = activeThread?.displayMessage ?? null;
 
   const chatStream = useMemo(
-    () =>
-      sortedMessages
-        .filter((m) => getThreadId(m) === activeThreadId)
-        .slice(0, 20)
-        .reverse(),
-    [sortedMessages, activeThreadId]
+    () => (activeThread ? activeThread.messages.slice(0, 20).reverse() : []),
+    [activeThread]
   );
 
   const chatScrollRef = useRef<HTMLDivElement>(null);
@@ -149,8 +186,17 @@ export function WhatsAppAdminTab({ onGateDecision }: WhatsAppAdminTabProps) {
     if (el) el.scrollTop = el.scrollHeight;
   }, [chatStream.length, activeThreadId]);
 
+  const handleSelectThread = (thread: (typeof contactThreads)[number]) => {
+    setSelectedThreadId(thread.threadId);
+    for (const m of thread.messages) {
+      if (!m.isRead) {
+        markMessageRead(m.id);
+      }
+    }
+  };
+
   const handleSelectInboxItem = (msg: WhatsAppMessageRecord) => {
-    setSelectedMessageId(msg.id);
+    setSelectedThreadId(getThreadId(msg));
     if (!msg.isRead) {
       markMessageRead(msg.id);
     }
@@ -274,20 +320,25 @@ export function WhatsAppAdminTab({ onGateDecision }: WhatsAppAdminTabProps) {
             ))}
           </div>
 
-          {/* Inbox Cards */}
+          {/* Unique Contact Threads (1 row per contact) */}
           <div className="flex-1 overflow-y-auto max-h-[500px] divide-y divide-slate-100">
-            {filteredMessages.map((msg) => {
-              const isSelected = activeMessage?.id === msg.id;
-              const meta = getContactMeta(msg.senderName, msg.direction);
+            {filteredThreads.map((thread) => {
+              const msg = thread.latestMessage;
+              const isSelected = activeThread?.threadId === thread.threadId;
+              const meta = getContactMeta(
+                thread.displayMessage.senderName,
+                thread.displayMessage.direction
+              );
+              const hasUnread = thread.unreadCount > 0;
               return (
                 <button
-                  key={msg.id}
+                  key={thread.threadId}
                   type="button"
-                  onClick={() => handleSelectInboxItem(msg)}
+                  onClick={() => handleSelectThread(thread)}
                   className={`w-full text-left p-3.5 flex items-start gap-3 transition-colors cursor-pointer ${
                     isSelected
                       ? "bg-emerald-50/80"
-                      : !msg.isRead
+                      : hasUnread
                       ? "bg-emerald-50/30 hover:bg-slate-50"
                       : "bg-white hover:bg-slate-50"
                   }`}
@@ -306,12 +357,12 @@ export function WhatsAppAdminTab({ onGateDecision }: WhatsAppAdminTabProps) {
                     <div className="flex items-center justify-between gap-2">
                       <span
                         className={`text-xs truncate ${
-                          !msg.isRead
+                          hasUnread
                             ? "font-bold text-slate-950"
                             : "font-semibold text-slate-700"
                         }`}
                       >
-                        {msg.senderName}
+                        {thread.displayMessage.senderName}
                       </span>
                       <span className="text-[10px] text-slate-500 tabular-nums shrink-0">
                         {formatLocalTime(msg.timestamp)}
@@ -324,7 +375,7 @@ export function WhatsAppAdminTab({ onGateDecision }: WhatsAppAdminTabProps) {
 
                     <p
                       className={`mt-0.5 text-xs line-clamp-2 ${
-                        !msg.isRead
+                        hasUnread
                           ? "font-semibold text-slate-900"
                           : "text-slate-500"
                       }`}
@@ -334,13 +385,13 @@ export function WhatsAppAdminTab({ onGateDecision }: WhatsAppAdminTabProps) {
 
                     <div className="mt-1.5 flex items-center justify-between gap-2">
                       <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
-                        {msg.channel}
+                        {thread.messages.length}{" "}
+                        {thread.messages.length === 1 ? "msg" : "msgs"}
                       </span>
 
-                      {!msg.isRead ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white">
-                          <span className="h-1.5 w-1.5 rounded-full bg-white" />
-                          NEW
+                      {hasUnread ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white tabular-nums">
+                          {thread.unreadCount} NEW
                         </span>
                       ) : (
                         <CheckCheck
@@ -354,9 +405,9 @@ export function WhatsAppAdminTab({ onGateDecision }: WhatsAppAdminTabProps) {
               );
             })}
 
-            {filteredMessages.length === 0 && (
+            {filteredThreads.length === 0 && (
               <div className="p-8 text-center text-xs text-slate-500">
-                No messages in this filter.
+                No chats in this filter.
               </div>
             )}
           </div>
