@@ -12,6 +12,8 @@ import {
   CreditCard,
   FileSpreadsheet,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   MessageSquare,
   RefreshCw,
   X,
@@ -70,6 +72,7 @@ export function DashboardShell() {
   const [activeTab, setActiveTab] = useState<DashboardTab>("live-gate");
   const [sizeMenuOpen, setSizeMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [tourKey, setTourKey] = useState(0);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -338,17 +341,17 @@ export function DashboardShell() {
 
       {/* Left Sidebar (Slide-over drawer on mobile, fixed column on lg+) */}
       <aside
-        className={`app-sidebar fixed inset-y-0 left-0 z-40 w-72 lg:!w-[5.25rem] bg-[#101b17] text-slate-100 flex flex-col justify-between shrink-0 border-r border-[#263a31] transform lg:sticky lg:top-0 lg:h-screen lg:self-start lg:translate-x-0 ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full"}`}
+        className={`app-sidebar fixed inset-y-0 left-0 z-40 ${sidebarCollapsed ? "w-[5.25rem]" : "w-64"} bg-[#eaf2ec] text-slate-800 flex flex-col justify-between shrink-0 border-r border-[#d6e3d9] transform lg:sticky lg:top-0 lg:h-screen lg:self-start lg:translate-x-0 ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0`}
       >
         <div>
           {/* Brand */}
-          <div className="px-3 py-5 border-b border-white/[0.07] flex items-center justify-center">
+          <div className={`px-3 py-5 border-b border-[#d6e3d9] flex items-center ${sidebarCollapsed ? "justify-center" : "justify-between"}`}>
             <div className="flex items-center gap-3">
               <div className="flex items-center">
                 <img
-                  src="/brand/smart-parking-mark.png"
+                  src={sidebarCollapsed ? "/brand/smart-parking-mark.png" : "/brand/smart-parking-logo.png"}
                   alt="Smart Parking"
-                  className="h-10 w-10 object-contain"
+                  className={sidebarCollapsed ? "h-10 w-10 object-contain" : "h-10 w-[180px] object-contain object-left"}
                 />
               </div>
             </div>
@@ -356,7 +359,7 @@ export function DashboardShell() {
               type="button"
               onClick={() => setMobileMenuOpen(false)}
               aria-label="Close navigation menu"
-              className="lg:hidden rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer"
+              className="lg:hidden rounded-lg p-1.5 text-slate-600 hover:bg-white cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
@@ -376,19 +379,19 @@ export function DashboardShell() {
                     setMobileMenuOpen(false);
                   }}
                   title={item.label} aria-label={item.label}
-                  className={`w-full flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-medium cursor-pointer ${
+                  className={`w-full flex items-center ${sidebarCollapsed ? "justify-center" : "justify-start"} gap-3 rounded-xl px-3 py-3 text-sm font-medium cursor-pointer ${
                     isActive
-                      ? "bg-emerald-400/[0.12] text-white shadow-sm ring-1 ring-emerald-400/20"
-                      : "text-slate-400 hover:bg-slate-900 hover:text-slate-200"
+                      ? "bg-white text-emerald-800 shadow-sm ring-1 ring-[#d4e4d8]"
+                      : "text-slate-600 hover:bg-white/80 hover:text-slate-950"
                   }`}
                 >
                   <span className="flex items-center gap-2.5 truncate">
                     <Icon
                       className={`h-4 w-4 shrink-0 ${
-                        isActive ? "text-emerald-300" : "text-slate-500"
+                        isActive ? "text-emerald-700" : "text-slate-500"
                       }`}
                     />
-                    <span className="sr-only">{item.label}</span>
+                    <span className={sidebarCollapsed ? "sr-only" : "truncate"}>{item.label}</span>
                   </span>
                   <span
                     className="hidden shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-semibold tabular-nums"
@@ -402,15 +405,15 @@ export function DashboardShell() {
         </div>
 
         {/* Sidebar Footer: Allowed Vehicles Policy */}
-        <div className="p-4 m-3 rounded-2xl bg-white/[0.04] border border-white/[0.07] hidden lg:block">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
+        <div className={`p-3 m-2 rounded-2xl bg-white/70 border border-[#d6e3d9] hidden lg:block ${sidebarCollapsed ? "text-center" : ""}`}>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">
             Allowed Vehicle Policy
           </p>
           <div className="flex flex-wrap gap-1.5">
             {ALLOWED_VEHICLES.map((v) => (
               <span
                 key={v}
-                className="rounded bg-slate-800 px-2 py-0.5 text-[10px] font-medium text-slate-300"
+                className="rounded bg-[#e7eee9] px-2 py-0.5 text-[10px] font-medium text-slate-600"
               >
                 {v}
               </span>
@@ -425,7 +428,7 @@ export function DashboardShell() {
         <header className="app-header sticky top-0 z-20 bg-white/90 backdrop-blur-xl border-b border-[#e2ebe5] px-4 sm:px-7 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             {/* Mobile Menu Button */}
-            <div className="hidden lg:block text-sm font-semibold tracking-tight text-slate-900">Smart Parking</div>
+            <button type="button" onClick={() => setSidebarCollapsed((value) => !value)} aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} aria-pressed={sidebarCollapsed} title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} className="hidden lg:inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-2 text-slate-700 hover:bg-slate-50 cursor-pointer"><PanelLeftOpen className="h-4 w-4"/></button>
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
