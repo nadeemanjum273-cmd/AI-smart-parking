@@ -144,11 +144,11 @@ export function ParkingSlotsGrid() {
 
       {/* Visual Slot Bays Grid */}
       <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-8 xl:grid-cols-10 gap-2.5">
-        {visibleSlots.map((slot) => (
+        {visibleSlots.map((slot, index) => (
           <div
             key={slot.bayCode}
             title={`${slot.bayCode} — ${slot.isOccupied ? "Occupied" : "Free"}`}
-            className="parking-slot border px-2 py-2 text-center"
+            className="parking-slot border px-2 py-2 text-center" style={{ "--slot-index": index } as React.CSSProperties}
             data-state={slot.isOccupied ? "occupied" : "free"}
           >
             <div className="flex items-center justify-center mb-0.5">
