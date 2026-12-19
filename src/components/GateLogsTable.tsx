@@ -85,8 +85,8 @@ export function GateLogsTable() {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {filteredLogs.map((log) => (
-              <tr key={log.id} className="hover:bg-slate-50/80">
+            {filteredLogs.map((log, index) => (
+              <tr key={log.id} className="activity-row hover:bg-slate-50/80" style={{ "--row-index": Math.min(index, 12) } as React.CSSProperties}>
                 <td className="px-4 py-2.5 text-slate-600 tabular-nums whitespace-nowrap">
                   {todayFormattedDate} • {formatLocalTime(log.timestamp)}
                 </td>
