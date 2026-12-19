@@ -268,3 +268,68 @@ button {
     animation: none !important;
   }
 }
+
+
+/* More expressive, event-focused dashboard motion */
+.parking-slot {
+  animation: slot-arrive 420ms var(--motion-ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  animation-delay: calc(min(var(--slot-index, 0), 24) * 12ms);
+  transform-origin: center bottom;
+  will-change: transform, opacity;
+}
+.parking-slot[data-state="occupied"] { animation-name: slot-occupied; animation-duration: 360ms; }
+.parking-slot[data-state="free"] { animation-name: slot-free; animation-duration: 360ms; }
+.parking-slot:hover { transform: translateY(-4px) scale(1.035); z-index: 1; }
+
+@keyframes slot-arrive {
+  from { opacity: 0; transform: translateY(10px) scale(0.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes slot-occupied {
+  0% { transform: scale(0.94); filter: saturate(0.7); }
+  65% { transform: scale(1.045); filter: saturate(1.2); }
+  100% { transform: scale(1); filter: saturate(1); }
+}
+@keyframes slot-free {
+  0% { transform: scale(0.96); }
+  60% { transform: scale(1.035); }
+  100% { transform: scale(1); }
+}
+
+.activity-row {
+  animation: row-arrive 300ms var(--motion-ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  animation-delay: calc(min(var(--row-index, 0), 12) * 18ms);
+}
+@keyframes row-arrive {
+  from { opacity: 0; transform: translateX(-8px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.barrier-line {
+  transform-origin: center;
+  animation: barrier-breathe 2.4s ease-in-out infinite;
+}
+@keyframes barrier-breathe {
+  0%, 100% { filter: brightness(0.92); transform: scaleX(0.985); }
+  50% { filter: brightness(1.2); transform: scaleX(1); }
+}
+
+.app-workspace [role="dialog"],
+.app-workspace form {
+  animation: panel-reveal 260ms var(--motion-ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+@keyframes panel-reveal {
+  from { opacity: 0; transform: translateY(8px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.app-workspace button svg { transition: transform 220ms var(--motion-ease, cubic-bezier(0.22, 1, 0.36, 1)); }
+.app-workspace button:hover svg { transform: scale(1.08); }
+
+@media (prefers-reduced-motion: reduce) {
+  .parking-slot, .activity-row, .barrier-line,
+  .app-workspace [role="dialog"], .app-workspace form {
+    animation: none !important;
+    will-change: auto;
+  }
+}
