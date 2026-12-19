@@ -12,8 +12,6 @@ import {
   CreditCard,
   FileSpreadsheet,
   Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
   MessageSquare,
   RefreshCw,
   X,
@@ -72,7 +70,6 @@ export function DashboardShell() {
   const [activeTab, setActiveTab] = useState<DashboardTab>("live-gate");
   const [sizeMenuOpen, setSizeMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [tourKey, setTourKey] = useState(0);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -394,7 +391,7 @@ export function DashboardShell() {
                     <span className="sr-only">{item.label}</span>
                   </span>
                   <span
-                    className={`${sidebarCollapsed ? "lg:hidden" : ""} shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-semibold tabular-nums ${item.badgeClass}`}
+                    className="hidden shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-semibold tabular-nums"
                   >
                     {item.badgeText}
                   </span>
@@ -428,16 +425,7 @@ export function DashboardShell() {
         <header className="app-header sticky top-0 z-20 bg-white/90 backdrop-blur-xl border-b border-[#e2ebe5] px-4 sm:px-7 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             {/* Mobile Menu Button */}
-            <button
-              type="button"
-              onClick={() => setSidebarCollapsed((value) => !value)}
-              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-              aria-pressed={sidebarCollapsed}
-              title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-              className="hidden lg:inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-2 text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
-            >
-              {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
-            </button>
+            <div className="hidden lg:block text-sm font-semibold tracking-tight text-slate-900">Smart Parking</div>
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
