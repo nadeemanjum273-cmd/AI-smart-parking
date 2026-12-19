@@ -27,12 +27,12 @@ export const metadata: Metadata = {
       ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
       : "http://localhost:3000"
   ),
-  title: "Smart Parking AI — Automated Gate, WhatsApp & Billing Demo",
+  title: "Smart Parking",
   description:
-    "Single-site, one-time sale Smart Parking AI interactive demo with ANPR gate control, live slots, WhatsApp admin automation, and monthly PKR billing.",
+    "Single-site smart parking management demo with ANPR gate control, live slots, WhatsApp admin automation, and monthly PKR billing.",
   openGraph: {
-    title: "Smart Parking AI — Automated Gate, WhatsApp & Billing Demo",
-    description: "Try the live single-site Smart Parking AI demo.",
+    title: "Smart Parking",
+    description: "Try the live Smart Parking demo.",
     type: "website",
   },
   twitter: {

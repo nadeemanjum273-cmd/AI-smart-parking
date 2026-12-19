@@ -333,7 +333,7 @@ export function DashboardShell() {
               </div>
               <div className={sidebarCollapsed ? "lg:hidden" : ""}>
                 <h1 className="text-sm font-bold tracking-tight text-white">
-                  Smart Parking AI
+                  Smart Parking
                 </h1>
                 <p className="text-[11px] text-slate-400">
                   Single-Site • One-Time Sale
