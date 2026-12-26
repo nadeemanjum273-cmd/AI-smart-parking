@@ -30,11 +30,6 @@ export const metadata: Metadata = {
   title: "Smart Parking",
   description:
     "Single-site smart parking management demo with ANPR gate control, live slots, WhatsApp admin automation, and monthly PKR billing.",
-  openGraph: {
-    title: "Smart Parking",
-    description: "Try the live Smart Parking demo.",
-    type: "website",
-  },
   icons: {
     icon: "/brand/smart-parking-mark.png",
     shortcut: "/brand/smart-parking-mark.png",
