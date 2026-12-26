@@ -3,8 +3,6 @@
 import React, { createContext, useCallback, useContext, useState } from "react";
 import { DICT, type Lang, type TranslationKey } from "@/config/i18n";
 
-const LANG_STORAGE_KEY = "smart_parking_lang";
-
 interface LanguageContextValue {
   lang: Lang;
   setLang: (next: Lang) => void;
@@ -16,25 +14,11 @@ const LanguageContext = createContext<LanguageContextValue | undefined>(
 );
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [lang, setLangState] = useState<Lang>(() => {
-    if (typeof window === "undefined") return "en";
-    try {
-      const saved = window.localStorage.getItem(LANG_STORAGE_KEY);
-      return saved === "ur" ? "ur" : "en";
-    } catch {
-      return "en";
-    }
-  });
+  const [lang, setLangState] = useState<Lang>("en");
 
   const setLang = useCallback((next: Lang) => {
-    setLangState(next);
-    if (typeof window !== "undefined") {
-      try {
-        window.localStorage.setItem(LANG_STORAGE_KEY, next);
-      } catch {
-        // Ignore storage errors
-      }
-    }
+    void next;
+    setLangState("en");
   }, []);
 
   const t = useCallback(

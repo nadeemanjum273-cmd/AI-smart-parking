@@ -23,7 +23,7 @@ import {
   PARKING_SIZE_ORDER,
   type ParkingSize,
 } from "@/config/parkingPresets";
-import { ALLOWED_VEHICLES, type AllowedVehicle } from "@/config/vehicles";
+import { type AllowedVehicle } from "@/config/vehicles";
 import { DemoTour, TOUR_STORAGE_KEY } from "@/components/DemoTour";
 import { GateControllerPanel } from "@/components/GateControllerPanel";
 import { GateLogsTable } from "@/components/GateLogsTable";
@@ -68,7 +68,7 @@ export function DashboardShell() {
     rejectVisitorHold,
   } = useParkingDemo();
 
-  const { lang, setLang, t } = useLanguage();
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<DashboardTab>("live-gate");
   const [sizeMenuOpen, setSizeMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -351,7 +351,7 @@ export function DashboardShell() {
                 <img
                   src={sidebarCollapsed ? "/brand/smart-parking-mark.png" : "/brand/smart-parking-logo.png"}
                   alt="Smart Parking"
-                  className={sidebarCollapsed ? "h-10 w-10 object-contain" : "h-10 w-[180px] object-contain object-left"}
+                  className={sidebarCollapsed ? "h-12 w-12 object-contain" : "h-14 w-[224px] object-contain object-left"}
                 />
               </div>
             </div>
@@ -402,23 +402,6 @@ export function DashboardShell() {
               );
             })}
           </nav>
-        </div>
-
-        {/* Sidebar Footer: Allowed Vehicles Policy */}
-        <div className={`p-3 m-2 rounded-2xl bg-white/70 border border-[#d6e3d9] hidden lg:block ${sidebarCollapsed ? "hidden" : "text-center"}`}>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">
-            Allowed Vehicle Policy
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            {ALLOWED_VEHICLES.map((v) => (
-              <span
-                key={v}
-                className="rounded bg-[#e7eee9] px-2 py-0.5 text-[10px] font-medium text-slate-600"
-              >
-                {v}
-              </span>
-            ))}
-          </div>
         </div>
       </aside>
 
@@ -512,34 +495,8 @@ export function DashboardShell() {
             </div>
           </div>
 
-          {/* Header Right Actions: Lang Toggle + Tour + Quote + Excel + Reset */}
+          {/* Header Right Actions: Tour + Quote + Excel + Reset */}
           <div className="flex flex-wrap items-center gap-2">
-            {/* EN | اردو Toggle */}
-            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-semibold">
-              <button
-                type="button"
-                onClick={() => setLang("en")}
-                className={`rounded-lg px-2.5 py-1 transition-colors cursor-pointer ${
-                  lang === "en"
-                    ? "bg-white text-slate-900 shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                EN
-              </button>
-              <button
-                type="button"
-                onClick={() => setLang("ur")}
-                className={`rounded-lg px-2.5 py-1 transition-colors cursor-pointer ${
-                  lang === "ur"
-                    ? "bg-white text-slate-900 shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                اردو
-              </button>
-            </div>
-
             <button
               type="button"
               onClick={() => {

@@ -170,10 +170,10 @@ export function LiveTickerBar({
     <div
       role="region"
       aria-label="Live Parking Status Ticker"
-      className="fixed bottom-0 left-0 right-0 lg:left-72 z-30 border-t border-slate-800 bg-[#0d1829]/98 backdrop-blur-md shadow-[0_-8px_24px_rgba(2,6,23,0.35)]"
+      className="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-800 bg-[#0d1829]/98 backdrop-blur-md shadow-[0_-8px_24px_rgba(2,6,23,0.35)]"
     >
       <div className="ticker-group w-full overflow-hidden py-2">
-        <div className="animate-ticker-rtl items-center">
+        <div className="animate-ticker-ltr items-center">
           {[0, 1].map((dupIndex) => (
             <div
               key={dupIndex}

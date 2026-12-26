@@ -96,22 +96,22 @@ button {
   }
 }
 
-@keyframes ticker-rtl {
+@keyframes ticker-ltr {
   0% {
-    transform: translateX(0%);
-  }
-  100% {
     transform: translateX(-50%);
   }
+  100% {
+    transform: translateX(0%);
+  }
 }
 
-.animate-ticker-rtl {
+.animate-ticker-ltr {
   display: flex;
   width: max-content;
-  animation: ticker-rtl 34s linear infinite;
+  animation: ticker-ltr 34s linear infinite;
 }
 
-.ticker-group:hover .animate-ticker-rtl {
+.ticker-group:hover .animate-ticker-ltr {
   animation-play-state: paused;
 }
 
