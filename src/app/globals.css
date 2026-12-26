@@ -333,3 +333,22 @@ button {
     will-change: auto;
   }
 }
+
+@keyframes anpr-scan-line {
+  0% {
+    top: 6%;
+    opacity: 0.4;
+  }
+  50% {
+    top: 88%;
+    opacity: 1;
+  }
+  100% {
+    top: 6%;
+    opacity: 0.4;
+  }
+}
+
+.animate-anpr-scan {
+  animation: anpr-scan-line 1.6s ease-in-out infinite;
+}

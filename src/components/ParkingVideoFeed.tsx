@@ -51,6 +51,7 @@ export function ParkingVideoFeed({
     {}
   );
   const [liveTimeStr, setLiveTimeStr] = useState<string>("--:--:--");
+  const [videoProgress, setVideoProgress] = useState<number>(0);
 
   useEffect(() => {
     const updateClock = () => {
@@ -97,6 +98,53 @@ export function ParkingVideoFeed({
       ? "border-violet-400/60 bg-violet-950/90 text-violet-100"
       : "border-slate-600/70 bg-slate-900/85 text-slate-100";
 
+  // Show ANPR plate bounding box when car pauses in video loop OR during an active scan
+  const showPlateBox =
+    Boolean(activeOutcome) || (videoProgress >= 0.16 && videoProgress <= 0.72);
+  const displayPlate = activeOutcome ? activeOutcome.log.plate : "LEA 1100";
+  const boxBadgeText = activeOutcome
+    ? activeOutcome.log.accessStatus === "Authorized"
+      ? "VERIFIED"
+      : activeOutcome.log.accessStatus === "Blacklisted"
+      ? "BLOCKED"
+      : barrierStatus === "FULL"
+      ? "FULL"
+      : "HOLD"
+    : "98.7% MATCH";
+
+  const boxTheme =
+    barrierStatus === "HOLD"
+      ? {
+          corner: "border-amber-400",
+          fill: "bg-amber-400/12 border-amber-400/40",
+          label: "bg-amber-500 text-slate-950",
+          scan: "bg-amber-300 shadow-[0_0_8px_rgba(251,191,36,0.95)]",
+          sub: "text-amber-300 bg-amber-950/90 border-amber-400/50",
+        }
+      : barrierStatus === "BLACKLISTED"
+      ? {
+          corner: "border-rose-500",
+          fill: "bg-rose-500/15 border-rose-500/50",
+          label: "bg-rose-600 text-white",
+          scan: "bg-rose-400 shadow-[0_0_8px_rgba(244,63,94,0.95)]",
+          sub: "text-rose-200 bg-rose-950/90 border-rose-500/50",
+        }
+      : barrierStatus === "FULL"
+      ? {
+          corner: "border-violet-400",
+          fill: "bg-violet-500/15 border-violet-400/50",
+          label: "bg-violet-600 text-white",
+          scan: "bg-violet-300 shadow-[0_0_8px_rgba(167,139,250,0.95)]",
+          sub: "text-violet-200 bg-violet-950/90 border-violet-400/50",
+        }
+      : {
+          corner: "border-emerald-400",
+          fill: "bg-emerald-400/12 border-emerald-400/40",
+          label: "bg-emerald-500 text-slate-950",
+          scan: "bg-emerald-300 shadow-[0_0_8px_rgba(52,211,153,0.95)]",
+          sub: "text-emerald-300 bg-emerald-950/90 border-emerald-400/50",
+        };
+
   return (
     <div className="rounded-2xl border border-slate-200 bg-slate-950 text-white shadow-sm overflow-hidden">
       {/* Camera Feed Header Bar */}
@@ -121,6 +169,12 @@ export function ParkingVideoFeed({
             loop
             playsInline
             preload="metadata"
+            onTimeUpdate={(e) => {
+              const el = e.currentTarget;
+              if (el.duration > 0) {
+                setVideoProgress(el.currentTime / el.duration);
+              }
+            }}
             onError={() =>
               setVideoErrorMap((prev) => ({ ...prev, [activeFeed.id]: true }))
             }
@@ -156,6 +210,58 @@ export function ParkingVideoFeed({
           className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgba(15,23,42,0.35)_0%,transparent_25%,transparent_70%,rgba(2,6,23,0.8)_100%)]"
         />
 
+        {/* ANPR License Plate Detection Bounding Box (aligned on rear plate) */}
+        <div
+          aria-hidden={!showPlateBox}
+          className={`pointer-events-none absolute top-[83%] left-[63.5%] -translate-x-1/2 -translate-y-1/2 z-10 transition-all duration-300 ${
+            showPlateBox
+              ? "opacity-100 scale-100"
+              : "opacity-0 scale-95"
+          }`}
+        >
+          {/* Top-Left Plate Readout Tag */}
+          <div
+            className={`mb-0.5 inline-flex items-center gap-1 rounded-t-sm rounded-br-sm px-1.5 py-0.5 text-[9px] font-bold tracking-wider shadow-md whitespace-nowrap ${boxTheme.label}`}
+          >
+            <ScanLine className="h-2.5 w-2.5" />
+            <span>ANPR</span>
+            <span className="font-mono">{displayPlate}</span>
+          </div>
+
+          {/* Tight Bounding Box with L-Shaped Corner Brackets + Sweeping Scan Line */}
+          <div
+            className={`relative w-16 sm:w-20 h-6 sm:h-7 border rounded-[2px] overflow-hidden ${boxTheme.fill}`}
+          >
+            {/* Corner brackets */}
+            <span
+              className={`absolute top-0 left-0 h-2.5 w-2.5 border-t-2 border-l-2 ${boxTheme.corner}`}
+            />
+            <span
+              className={`absolute top-0 right-0 h-2.5 w-2.5 border-t-2 border-r-2 ${boxTheme.corner}`}
+            />
+            <span
+              className={`absolute bottom-0 left-0 h-2.5 w-2.5 border-b-2 border-l-2 ${boxTheme.corner}`}
+            />
+            <span
+              className={`absolute bottom-0 right-0 h-2.5 w-2.5 border-b-2 border-r-2 ${boxTheme.corner}`}
+            />
+
+            {/* Animated scanning laser bar */}
+            <span
+              className={`absolute left-0.5 right-0.5 h-0.5 rounded-full animate-anpr-scan ${boxTheme.scan}`}
+            />
+          </div>
+
+          {/* Bottom-Right Confidence / Status Chip */}
+          <div className="mt-0.5 flex justify-end">
+            <span
+              className={`rounded border px-1.5 py-0.5 text-[8px] font-mono font-bold tracking-wider backdrop-blur-xs whitespace-nowrap ${boxTheme.sub}`}
+            >
+              {boxBadgeText}
+            </span>
+          </div>
+        </div>
+
         {/* HUD Top-Left: Dynamic Gate Selector + Pulsing LIVE AI • ANPR */}
         <div className="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 z-10">
           <div className="flex flex-wrap items-center gap-2">
@@ -190,41 +296,31 @@ export function ParkingVideoFeed({
           </div>
         </div>
 
-        {/* HUD Center-Bottom: Virtual Barrier Line + Live ANPR Detection Box */}
-        <div className="absolute bottom-3 left-4 right-4 flex flex-col items-center gap-2.5 z-10">
-          {/* Live ANPR Detection Pill */}
-          <div
-            className={`inline-flex flex-wrap items-center justify-center gap-2 rounded-xl border px-3.5 py-2 text-xs backdrop-blur-md shadow-lg transition-all ${detectionPillClass}`}
-          >
-            <ScanLine className="h-4 w-4 shrink-0" />
-            {activeOutcome ? (
-              <>
-                <span className="font-mono font-bold tracking-wider">
-                  {activeOutcome.log.plate}
-                </span>
-                <span className="text-white/40">•</span>
-                <span className="font-medium">
-                  {activeOutcome.log.vehicleType}
-                </span>
-                <span className="text-white/40">•</span>
-                <span className="font-semibold">
-                  {activeOutcome.log.accessStatus} (
-                  {activeOutcome.log.gateAction})
-                </span>
-              </>
-            ) : (
-              <span className="text-slate-300">
-                ANPR Ready on{" "}
-                <strong className="text-white">{selectedGate}</strong> — Waiting
-                for vehicle scan
+        {/* HUD Center-Bottom: Virtual Barrier Line (and active scan pill only after scan) */}
+        <div className="absolute bottom-2 left-4 right-4 flex flex-col items-center gap-1.5 z-10">
+          {activeOutcome && (
+            <div
+              className={`inline-flex flex-wrap items-center justify-center gap-2 rounded-xl border px-3 py-1.5 text-[11px] backdrop-blur-md shadow-lg transition-all ${detectionPillClass}`}
+            >
+              <ScanLine className="h-3.5 w-3.5 shrink-0" />
+              <span className="font-mono font-bold tracking-wider">
+                {activeOutcome.log.plate}
               </span>
-            )}
-          </div>
+              <span className="text-white/40">•</span>
+              <span className="font-medium">
+                {activeOutcome.log.vehicleType}
+              </span>
+              <span className="text-white/40">•</span>
+              <span className="font-semibold">
+                {activeOutcome.log.accessStatus} ({activeOutcome.log.gateAction})
+              </span>
+            </div>
+          )}
 
           {/* Virtual Entry Barrier Line Graphic */}
-          <div className="w-full max-w-md flex flex-col items-center gap-1">
+          <div className="w-full max-w-md flex flex-col items-center gap-0.5">
             <div
-              className={`barrier-line h-1.5 w-full rounded-full transition-all duration-300 ${barrierLineClass}`}
+              className={`barrier-line h-1 w-full rounded-full transition-all duration-300 ${barrierLineClass}`}
             />
             <span className="text-[10px] font-mono uppercase tracking-widest text-slate-300/90">
               Virtual Barrier Line • {barrierStatus}
